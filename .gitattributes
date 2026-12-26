@@ -2,3 +2,4 @@
 *.png binary
 *.gif binary
 *.diff whitespace=-blank-at-eol
+*.mp4 binary

@@ -1,6 +1,6 @@
 {
   "title": "Hunkflip",
-  "short": "Build an animated code change or storyboard",
+  "short": "Animate code changes",
   "skill": "animate-diff",
   "color": "#66872B",
   "en": "Turn this patch into a short animated SVG and a reviewable storyboard.",
@@ -47,5 +47,7 @@
       "Save current frame",
       "保存当前帧"
     ]
-  ]
+  ],
+  "listing": "Turn a unified diff into a storyboard, count edits and preview an animated SVG from two snippets. The tools inspect text without applying patches or executing code. SVG output is optional and contains both versions of the code. The bundled CLI can write a requested artifact locally. Keep each preview within the line and width limits.",
+  "quickstart": "Paste a unified diff to list its hunks or two short snippets for a transition plan. Ask for SVG explicitly when both versions can be shared. The MCP tools do not save files."
 }

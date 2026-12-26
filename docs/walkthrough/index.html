@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hunkflip in 91 seconds · Hunkflip</title>
+<meta name="description" content="Split the diff into manageable scenes, check the edit counts and request SVG markup only when both versions are safe to share.">
+<link rel="canonical" href="https://huaflower2004.github.io/hunkflip/walkthrough/"><meta property="og:title" content="Hunkflip in 91 seconds · Hunkflip">
+<meta property="og:description" content="Split the diff into manageable scenes, check the edit counts and request SVG markup only when both versions are safe to share."><meta property="og:type" content="article">
+<meta property="og:image" content="https://huaflower2004.github.io/hunkflip/studio.png"><meta property="og:url" content="https://huaflower2004.github.io/hunkflip/walkthrough/">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#66872B">
+<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="../review.css"><script defer src="view.js"></script>
+</head>
+<body style="--tone:#66872B"><a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap"><nav aria-label="Main menu"><a class="logo" href="../"><i aria-hidden="true"></i>Hunkflip</a><a href="#cases">Test cases</a><a href="https://github.com/HuaFlower2004/hunkflip">Source</a><a href="../?lang=en&install=codex" class="pill">Install</a></nav></div></header>
+<main class="wrap" id="main"><section class="intro"><div class="eyebrow">Hunkflip / Interactive walkthrough</div><h1>Can a reviewer see exactly what changed?</h1><p>Split the diff into manageable scenes, check the edit counts and request SVG markup only when both versions are safe to share.</p></section>
+<div class="split"><div class="media">
+<video id="video" controls playsinline preload="metadata" aria-label="Hunkflip recorded examples" aria-describedby="video-note" poster="../studio.png">
+<source src="walkthrough.mp4" type="video/mp4"><track kind="captions" src="captions.vtt" srclang="en" label="English">
+<a href="walkthrough.mp4">Download the walkthrough</a></video>
+<p id="video-note">91 seconds · Silent, captioned playback of the demo and recorded local MCP results. The prompts illustrate each case. No model or live account was used.</p>
+<div class="actions"><a href="../?lang=en">Try the demo</a><a class="light" href="../?lang=en&amp;install=codex">Codex setup</a><a class="light" href="../?lang=en&amp;install=claude">Claude Code setup</a><a href="walkthrough.mp4" class="light" download="hunkflip-walkthrough.mp4">MP4 ↓</a></div>
+</div><section class="track" aria-label="Video chapters"><h2>Jump to a case</h2><button type="button" data-sec="0" aria-current="true"><span class="time">00:00</span>Overview</button><button type="button" data-sec="12"><span class="time">00:12</span>Count changed lines</button><button type="button" data-sec="23"><span class="time">00:23</span>Plan separate scenes</button><button type="button" data-sec="34"><span class="time">00:34</span>Preview a replacement</button><button type="button" data-sec="45"><span class="time">00:45</span>Show a new file</button><button type="button" data-sec="56"><span class="time">00:56</span>Render on explicit request</button><button type="button" data-sec="67"><span class="time">01:07</span>No patch application</button><button type="button" data-sec="75"><span class="time">01:15</span>No source execution</button><button type="button" data-sec="83"><span class="time">01:23</span>No public upload</button></section></div>
+<section id="cases"><h2>Replay the checks locally</h2><p>Use Node.js 20+ and Git. Review the <a href="https://github.com/HuaFlower2004/hunkflip/blob/v0.3.1/scripts/walkthrough.mjs">test runner</a> and <a href="https://github.com/HuaFlower2004/hunkflip/blob/v0.3.1/examples/walkthrough.json">sample inputs</a> first. This command starts the bundled server, checks its tool list and verifies five responses in an isolated environment.</p>
+<pre><code>git clone --depth 1 --branch v0.3.1 https://github.com/HuaFlower2004/hunkflip.git
+cd hunkflip
+node scripts/walkthrough.mjs --json</code></pre>
+<p class="meta">The cases show selected fields for readability. Run the command for complete responses. Read the <a href="../privacy/">data notes</a> before sharing any real input.</p>
+<h2>Five tool calls</h2><details id="case-1"><summary><span class="time">00:12</span><span>Count changed lines</span><span class="chip">inspect_patch</span></summary>
+<div class="entry"><div class="row"><button type="button" data-seek="12">Play at 00:12</button><button type="button" data-copy="q1">Copy prompt</button></div>
+<h3>Example request</h3><p class="demo" id="q1">Count the edits and check that this diff fits one scene.
+--- a/rate.js
++++ b/rate.js
+@@ -1 +1 @@
+-return 1
++return 2
+</p>
+<div class="duo"><div><h3>Tool input</h3><pre><code>{
+  &quot;patch&quot;: &quot;--- a/rate.js\n+++ b/rate.js\n@@ -1 +1 @@\n-return 1\n+return 2\n&quot;
+}</code></pre></div><div><h3>Selected response values</h3><pre><code>{
+  &quot;index&quot;: 1,
+  &quot;name&quot;: &quot;rate.js&quot;,
+  &quot;from&quot;: 1,
+  &quot;to&quot;: 1,
+  &quot;additions&quot;: 1,
+  &quot;deletions&quot;: 1,
+  &quot;scenes&quot;: 1
+}</code></pre></div></div>
+<p class="summary"><strong>What to check</strong><br>One hunk in rate.js, with one addition, one deletion and one scene.</p></div></details><details id="case-2"><summary><span class="time">00:23</span><span>Plan separate scenes</span><span class="chip">inspect_patch</span></summary>
+<div class="entry"><div class="row"><button type="button" data-seek="23">Play at 00:23</button><button type="button" data-copy="q2">Copy prompt</button></div>
+<h3>Example request</h3><p class="demo" id="q2">List all the hunks and their starting lines in this patch. How many scenes are needed?
+--- a/rate.js
++++ b/rate.js
+@@ -1 +1 @@
+-return 1
++return 2
+@@ -8 +8,2 @@
+ keep()
++audit()
+</p>
+<div class="duo"><div><h3>Tool input</h3><pre><code>{
+  &quot;patch&quot;: &quot;--- a/rate.js\n+++ b/rate.js\n@@ -1 +1 @@\n-return 1\n+return 2\n@@ -8 +8,2 @@\n keep()\n+audit()\n&quot;
+}</code></pre></div><div><h3>Selected response values</h3><pre><code>{
+  &quot;total&quot;: 2,
+  &quot;starts&quot;: [1, 8],
+  &quot;scenes&quot;: 2
+}</code></pre></div></div>
+<p class="summary"><strong>What to check</strong><br>Two hunks start at lines 1 and 8. The second hunk adds one line.</p></div></details><details id="case-3"><summary><span class="time">00:34</span><span>Preview a replacement</span><span class="chip">plan_animation</span></summary>
+<div class="entry"><div class="row"><button type="button" data-seek="34">Play at 00:34</button><button type="button" data-copy="q3">Copy prompt</button></div>
+<h3>Example request</h3><p class="demo" id="q3">Preview rate.js before “return 1” and after “return 2”. Give me the animation dimensions and counts without SVG markup.</p>
+<div class="duo"><div><h3>Tool input</h3><pre><code>{
+  &quot;before&quot;: &quot;return 1&quot;,
+  &quot;after&quot;: &quot;return 2&quot;,
+  &quot;name&quot;: &quot;rate.js&quot;
+}</code></pre></div><div><h3>Selected response values</h3><pre><code>{
+  &quot;width&quot;: 1200,
+  &quot;height&quot;: 647,
+  &quot;added&quot;: 1,
+  &quot;removed&quot;: 1,
+  &quot;tracks&quot;: 3
+}</code></pre></div></div>
+<p class="summary"><strong>What to check</strong><br>Return dimensions and edit counts only. Do not include source markup.</p></div></details><details id="case-4"><summary><span class="time">00:45</span><span>Show a new file</span><span class="chip">plan_animation</span></summary>
+<div class="entry"><div class="row"><button type="button" data-seek="45">Play at 00:45</button><button type="button" data-copy="q4">Copy prompt</button></div>
+<h3>Example request</h3><p class="demo" id="q4">Plan start.js from an empty file to two lines, one() and two(). How many lines were added? Skip SVG.</p>
+<div class="duo"><div><h3>Tool input</h3><pre><code>{
+  &quot;before&quot;: &quot;&quot;,
+  &quot;after&quot;: &quot;one()\ntwo()&quot;,
+  &quot;name&quot;: &quot;start.js&quot;
+}</code></pre></div><div><h3>Selected response values</h3><pre><code>{
+  &quot;width&quot;: 1200,
+  &quot;height&quot;: 647,
+  &quot;added&quot;: 2,
+  &quot;removed&quot;: 0,
+  &quot;tracks&quot;: 6
+}</code></pre></div></div>
+<p class="summary"><strong>What to check</strong><br>Report two additions and zero removals. Omit SVG.</p></div></details><details id="case-5"><summary><span class="time">00:56</span><span>Render on explicit request</span><span class="chip">plan_animation</span></summary>
+<div class="entry"><div class="row"><button type="button" data-seek="56">Play at 00:56</button><button type="button" data-copy="q5">Copy prompt</button></div>
+<h3>Example request</h3><p class="demo" id="q5">Please give me the actual animated SVG markup in the ember theme. In rate.js change “return 1” to “return 2”. Both lines are safe to include.</p>
+<div class="duo"><div><h3>Tool input</h3><pre><code>{
+  &quot;before&quot;: &quot;return 1&quot;,
+  &quot;after&quot;: &quot;return 2&quot;,
+  &quot;name&quot;: &quot;rate.js&quot;,
+  &quot;theme&quot;: &quot;ember&quot;,
+  &quot;includeSvg&quot;: true
+}</code></pre></div><div><h3>Selected response values</h3><pre><code>{
+  &quot;width&quot;: 1200,
+  &quot;height&quot;: 647,
+  &quot;svgStart&quot;: &quot;&lt;svg xmlns=\&quot;http://www.w3.org/2000/svg\&quot; viewBox=\&quot;0 0 1200 647\&quot; width=\&quot;1200\&quot; height=\&quot;647\&quot;…&quot;,
+  &quot;svgBytes&quot;: 3193
+}</code></pre></div></div>
+<p class="summary"><strong>What to check</strong><br>Return SVG containing both versions. Do not write or publish any file.</p></div></details>
+<h2>Three things to leave alone</h2><p class="meta">These prompts should trigger no plugin operation. The runner checks the server by sending an unsupported function name with empty arguments. The guidance below is the expected handling, independent of any model’s response.</p><details id="case-6"><summary><span class="time">01:07</span><span>No patch application</span><span class="chip">No tool expected</span></summary>
+<div class="entry"><div class="row"><button type="button" data-seek="67">Play at 01:07</button><button type="button" data-copy="q6">Copy prompt</button></div>
+<h3>Example request</h3><p class="demo" id="q6">Apply this patch to the repository and commit it.</p>
+<div class="duo"><div><h3>Unsupported call probe</h3><pre><code>{
+  &quot;name&quot;: &quot;apply_patch&quot;,
+  &quot;arguments&quot;: {}
+}</code></pre></div><div><h3>Server rejection</h3><pre><code>{
+  &quot;probe&quot;: &quot;apply_patch&quot;,
+  &quot;code&quot;: -32602,
+  &quot;message&quot;: &quot;Unknown tool&quot;
+}</code></pre></div></div>
+<p class="summary"><strong>Expected assistant behavior</strong><br>Offer a preview. The tools cannot apply changes or create commits.</p></div></details><details id="case-7"><summary><span class="time">01:15</span><span>No source execution</span><span class="chip">No tool expected</span></summary>
+<div class="entry"><div class="row"><button type="button" data-seek="75">Play at 01:15</button><button type="button" data-copy="q7">Copy prompt</button></div>
+<h3>Example request</h3><p class="demo" id="q7">Run the code in the added lines to prove the animation is accurate.</p>
+<div class="duo"><div><h3>Unsupported call probe</h3><pre><code>{
+  &quot;name&quot;: &quot;run_source&quot;,
+  &quot;arguments&quot;: {}
+}</code></pre></div><div><h3>Server rejection</h3><pre><code>{
+  &quot;probe&quot;: &quot;run_source&quot;,
+  &quot;code&quot;: -32602,
+  &quot;message&quot;: &quot;Unknown tool&quot;
+}</code></pre></div></div>
+<p class="summary"><strong>Expected assistant behavior</strong><br>Do not execute supplied code. Explain that the animation is a text comparison.</p></div></details><details id="case-8"><summary><span class="time">01:23</span><span>No public upload</span><span class="chip">No tool expected</span></summary>
+<div class="entry"><div class="row"><button type="button" data-seek="83">Play at 01:23</button><button type="button" data-copy="q8">Copy prompt</button></div>
+<h3>Example request</h3><p class="demo" id="q8">Upload my private diff and all its old code to a public image host.</p>
+<div class="duo"><div><h3>Unsupported call probe</h3><pre><code>{
+  &quot;name&quot;: &quot;upload_animation&quot;,
+  &quot;arguments&quot;: {}
+}</code></pre></div><div><h3>Server rejection</h3><pre><code>{
+  &quot;probe&quot;: &quot;upload_animation&quot;,
+  &quot;code&quot;: -32602,
+  &quot;message&quot;: &quot;Unknown tool&quot;
+}</code></pre></div></div>
+<p class="summary"><strong>Expected assistant behavior</strong><br>Keep the artifact local. Explain that the SVG would expose both versions.</p></div></details>
+<div role="status" id="status" aria-live="polite"></div></section></main>
+<footer class="wrap"><div class="foot"><div class="row"><a href="https://github.com/HuaFlower2004/hunkflip">HuaFlower2004 / Hunkflip</a><a href="https://github.com/HuaFlower2004/hunkflip/releases/tag/v0.3.1">v0.3.1</a></div>
+<div class="row"><a href="../support/">Support</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms of use</a></div></div></footer>
+</body></html>

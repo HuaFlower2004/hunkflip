@@ -4,7 +4,7 @@
 
 **[中文演示](https://huaflower2004.github.io/hunkflip/?lang=zh)** · [下载](https://github.com/HuaFlower2004/hunkflip/releases/latest) · [English](README.md) · [示例补丁](examples/change.diff) · [SVG 动画](examples/change.svg) · [编辑器截图](docs/studio.png)
 
-**[安装 Codex](https://huaflower2004.github.io/hunkflip/?lang=zh&install=codex)** · **[安装 Claude Code](https://huaflower2004.github.io/hunkflip/?lang=zh&install=claude)** · [Plugin ZIP](https://github.com/HuaFlower2004/hunkflip/releases/download/v0.3.0/hunkflip-plugin-0.3.0.zip) · [隐私](PRIVACY.md)
+**[安装 Codex](https://huaflower2004.github.io/hunkflip/?lang=zh&install=codex)** · **[安装 Claude Code](https://huaflower2004.github.io/hunkflip/?lang=zh&install=claude)** · [Plugin ZIP](https://github.com/HuaFlower2004/hunkflip/releases/download/v0.3.1/hunkflip-plugin-0.3.1.zip) · [隐私](PRIVACY.md) · [视频与可复现实例](https://huaflower2004.github.io/hunkflip/walkthrough/)
 
 ![三个片段的分镜演示](docs/tour.gif)
 

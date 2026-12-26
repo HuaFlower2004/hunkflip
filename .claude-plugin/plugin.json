@@ -1,6 +1,6 @@
 {
   "name": "hunkflip",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Turn a Git hunk or two snippets into an animated SVG. Offline GIF and PNG studio included.",
   "author": {
     "name": "HuaFlower2004",
@@ -19,8 +19,8 @@
   ],
   "icon": "./assets/icon.png",
   "documentationUrl": "https://huaflower2004.github.io/hunkflip/",
-  "supportUrl": "https://github.com/HuaFlower2004/hunkflip/issues",
-  "privacyPolicyUrl": "https://github.com/HuaFlower2004/hunkflip/blob/main/PRIVACY.md",
+  "supportUrl": "https://huaflower2004.github.io/hunkflip/support/",
+  "privacyPolicyUrl": "https://huaflower2004.github.io/hunkflip/privacy/",
   "mcpServers": {
     "hunkflip-tools": {
       "command": "node",

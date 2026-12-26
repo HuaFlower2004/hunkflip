@@ -4,7 +4,7 @@
 
 **[Live demo](https://huaflower2004.github.io/hunkflip/)** · [Download](https://github.com/HuaFlower2004/hunkflip/releases/latest) · [简体中文](README.zh-CN.md) · [Example patch](examples/change.diff) · [Animated SVG](examples/change.svg) · [Studio screenshot](docs/studio.png)
 
-**[Install for Codex](https://huaflower2004.github.io/hunkflip/?lang=en&install=codex)** · **[Install for Claude Code](https://huaflower2004.github.io/hunkflip/?lang=en&install=claude)** · [Plugin ZIP](https://github.com/HuaFlower2004/hunkflip/releases/download/v0.3.0/hunkflip-plugin-0.3.0.zip) · [Privacy](PRIVACY.md)
+**[Install for Codex](https://huaflower2004.github.io/hunkflip/?lang=en&install=codex)** · **[Install for Claude Code](https://huaflower2004.github.io/hunkflip/?lang=en&install=claude)** · [Plugin ZIP](https://github.com/HuaFlower2004/hunkflip/releases/download/v0.3.1/hunkflip-plugin-0.3.1.zip) · [Privacy](PRIVACY.md) · [Walkthrough and reproducible cases](https://huaflower2004.github.io/hunkflip/walkthrough/)
 
 ![Storyboard playback and chapter editing](docs/tour.gif)
 

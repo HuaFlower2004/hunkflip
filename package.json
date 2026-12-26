@@ -1,6 +1,6 @@
 {
   "name": "hunkflip",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Turn a Git hunk or two snippets into an animated SVG. Offline GIF and PNG studio included.",
   "license": "MIT",
   "repository": {
@@ -51,7 +51,8 @@
     ".claude-plugin",
     ".codex-plugin",
     "plugins",
-    "PLUGIN.md"
+    "PLUGIN.md",
+    "!docs/walkthrough"
   ],
   "scripts": {
     "test:types": "tsc --strict --noEmit --target es2022 --module NodeNext scripts/api-example.mts",
@@ -61,7 +62,8 @@
     "demo": "node cli.js --demo -o demo.svg",
     "plugin:sync": "node scripts/sync-plugin.mjs",
     "plugin:check": "node scripts/sync-plugin.mjs --check",
-    "mcp": "node agent/server.mjs"
+    "mcp": "node agent/server.mjs",
+    "walkthrough": "node scripts/walkthrough.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.3",

@@ -1,0 +1,19 @@
+[
+  [
+    "inspect_patch",
+    {
+      "patch": "--- a/app.js\n+++ b/app.js\n@@ -1 +1 @@\n-old\n+new\n"
+    },
+    "total",
+    1
+  ],
+  [
+    "plan_animation",
+    {
+      "before": "const a=1",
+      "after": "const a=2"
+    },
+    "width",
+    1200
+  ]
+]

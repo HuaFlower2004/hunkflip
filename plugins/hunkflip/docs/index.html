@@ -1,0 +1,3426 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Hunkflip — Animate a code change</title>
+    <style>
+      * {
+  box-sizing: border-box;
+}
+#board {
+  width: min(1220px, 96%);
+  max-height: 94vh;
+}
+#boardInfo {
+  color: #cceea8;
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+}
+.boardTools,
+.chapter {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.boardTools button,
+.chapter button,
+.boardTools select {
+  font-size: 13px;
+  padding: 8px 11px;
+}
+.boardTools .spacer {
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 180px;
+}
+.boardLayout {
+  display: grid;
+  grid-template-columns: minmax(245px, 29%) minmax(0, 1fr);
+  gap: 22px;
+}
+#boardScreen {
+  background: #111322;
+  overflow: hidden;
+  border-radius: 12px;
+}
+#boardScreen > svg {
+  stroke: none;
+  fill: initial;
+  width: 100%;
+  height: auto;
+  max-height: 52vh;
+  display: block;
+}
+#boardScreen > svg svg {
+  width: 1200px;
+  height: var(--content-height);
+  stroke: none;
+  fill: initial;
+}
+#storyTitle {
+  width: 100%;
+  background: #121217;
+}
+#chapters {
+  overflow: auto;
+  max-height: 50vh;
+}
+.chapter {
+  gap: 4px;
+  margin: 9px 0;
+  flex-wrap: nowrap;
+}
+.chapter button {
+  border: none;
+  padding: 7px;
+  background: #282930;
+}
+.chapter button:first-child {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-family: var(--mono);
+  padding: 13px 9px;
+}
+.chapter button[aria-pressed='true'] {
+  color: #141918;
+  background: var(--accent);
+}
+#caption,
+#storyTime {
+  flex: 1;
+  min-width: 130px;
+  accent-color: var(--accent);
+}
+#elapsed {
+  font: 14px var(--mono);
+  color: var(--muted);
+}
+@media (max-width: 800px) {
+  .boardLayout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .boardLeft,
+  #boardRight {
+    min-width: 0;
+  }
+  #chapters {
+    max-height: 150px;
+  }
+  #board {
+    padding: 16px !important;
+  }
+  #cli {
+    display: none !important;
+  }
+}
+@media (max-width: 430px) {
+  #openBoard {
+    font-size: 12px;
+    padding: 6px;
+  }
+  header {
+    gap: 5px !important;
+  }
+}
+:root {
+  color-scheme: dark;
+  --accent: #c2f97b;
+  --border: #303036;
+  --muted: #a3a3ac;
+  --mono: Consolas, Menlo, monospace;
+}
+body {
+  margin: 0;
+  background: #121214;
+  color: #f3f3f6;
+  font:
+    14px 'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+header,
+main,
+.brand,
+.tabs,
+.edit,
+.bottom-row,
+.namebar,
+.actions,
+#palette,
+.privacy,
+.timeline,
+label,
+button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  height: 74px;
+  border-bottom: 1px solid var(--border);
+  padding: 0 3.2vw;
+}
+.brand {
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: -1px;
+  gap: 12px;
+}
+.brand svg {
+  color: var(--accent);
+  width: 33px;
+  height: 32px;
+  stroke: none;
+  fill: currentColor;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex-shrink: 0;
+}
+.spacer {
+  flex: 1;
+}
+.privacy {
+  font-size: 13px;
+  color: #b4b4be;
+  margin-right: 14px;
+  gap: 8px;
+}
+i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+button,
+select,
+input,
+textarea {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font: inherit;
+  color: inherit;
+  background: #1d1d20;
+  padding: 10px 14px;
+  min-width: 0;
+}
+button,
+select {
+  cursor: pointer;
+  font-weight: 550;
+  transition: background 0.15s;
+}
+button {
+  justify-content: center;
+  white-space: nowrap;
+  gap: 7px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button:not(:disabled):hover,
+select:hover {
+  background: #333338;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+header button {
+  height: 36px;
+  font-size: 13px;
+  background: transparent;
+}
+main {
+  align-items: stretch;
+  margin: auto;
+  width: min(100%, 1780px);
+  gap: 0;
+  min-height: calc(100vh - 74px);
+}
+.input {
+  width: clamp(365px, 34%, 550px);
+  background: #18181b;
+  border-right: 1px solid var(--border);
+  padding: 28px 2.2vw;
+  display: flex;
+  flex-direction: column;
+}
+.tabs {
+  padding: 4px;
+  gap: 4px;
+  border-radius: 11px;
+  background: #101012;
+  border: 1px solid #2d2d32;
+}
+.tabs button {
+  flex: 1;
+  height: 34px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+.tabs [aria-pressed='true'] {
+  color: white;
+  background: #303035;
+  box-shadow: 0 1px 3px #0003;
+}
+#snippets,
+#patch {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.edit {
+  justify-content: space-between;
+  margin: 20px 0 10px;
+  min-height: 26px;
+}
+label {
+  gap: 9px;
+  font-weight: 600;
+}
+b {
+  color: #f397ab;
+  font: 700 18px/18px var(--mono);
+}
+label[for='after'] b {
+  color: #96ecaf;
+}
+.small {
+  padding: 4px 6px;
+  color: var(--muted);
+  border: 0;
+  background: none;
+  font-size: 12px;
+}
+.small svg {
+  width: 14px;
+  height: 14px;
+}
+textarea {
+  resize: vertical;
+  font: 14px/1.65 var(--mono);
+  width: 100%;
+  color: #dedde4;
+  flex: 1;
+  height: 100%;
+  min-height: 176px;
+  tab-size: 4;
+  background: #101012;
+  border-color: #2a2a2f;
+  padding: 14px;
+  scrollbar-width: thin;
+}
+#unified {
+  min-height: 305px;
+}
+#hunks {
+  width: 100%;
+  font-family: var(--mono);
+}
+.bottom-row {
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.bottom-row label {
+  font-weight: 400;
+}
+.bottom-row select {
+  margin-left: auto;
+  color: white;
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.studio {
+  align-self: center;
+  min-width: 0;
+  flex: 1;
+  padding: 24px 4vw;
+}
+.namebar {
+  margin-bottom: 14px;
+  color: var(--muted);
+}
+#name {
+  background: none;
+  color: #eeeef3;
+  font: 15px var(--mono);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 6px;
+  flex: 1;
+  width: 0;
+}
+#name:hover {
+  border-color: var(--border);
+}
+#dims,
+#position {
+  font: 13px var(--mono);
+  color: var(--muted);
+}
+#stage {
+  background:
+    radial-gradient(#38383a 0.7px, transparent 1px) 0 0/14px 14px,
+    #0c0c0e;
+  border: 1px solid #ffffff12;
+  border-radius: 16px;
+  overflow: hidden;
+  min-height: 240px;
+  display: grid;
+  place-items: center;
+}
+#screen {
+  width: 100%;
+}
+#screen svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 63vh;
+  stroke: none;
+  fill: initial;
+}
+#error {
+  padding: 30px;
+  color: #ff9cb2;
+  font-size: 16px;
+}
+.timeline {
+  gap: 18px;
+  padding: 20px 0 24px;
+  border-bottom: 1px solid var(--border);
+}
+#play {
+  padding: 9px;
+  border-radius: 50%;
+  border: 0;
+  color: #171719;
+  background: #eeeeef;
+}
+#position {
+  color: #dadadd;
+  width: 4ch;
+}
+#seek {
+  flex: 1;
+  border: 0;
+  appearance: none;
+  border-radius: 8px;
+  margin: 0;
+  height: 5px;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+  background: linear-gradient(90deg, var(--accent) var(--p), #3c3c40 var(--p));
+}
+#duration {
+  padding: 6px 9px;
+  font: 14px var(--mono);
+  background-color: #19191c;
+}
+.actions {
+  margin-top: 24px;
+}
+.actions button {
+  height: 43px;
+}
+#palette {
+  gap: 12px;
+}
+#palette button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  outline-offset: 3px;
+}
+#palette button[aria-pressed='true'] {
+  outline: 2px solid #f6f6f6;
+}
+.primary,
+.primary:not(:disabled):hover {
+  background: var(--accent);
+  color: #151719;
+  border-color: transparent;
+  font-weight: 650;
+}
+.primary:hover {
+  filter: brightness(1.1);
+}
+#notice {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 14px;
+  min-height: 20px;
+  text-align: right;
+}
+dialog {
+  background: #1c1c20;
+  color: #f2f2f3;
+  border: 1px solid #44444c;
+  border-radius: 16px;
+  padding: 24px;
+  width: min(95%, 530px);
+}
+dialog::backdrop {
+  background: #000a;
+}
+dialog form {
+  float: right;
+}
+h2 {
+  margin-top: 4px;
+}
+pre {
+  padding: 18px;
+  background: #111115;
+  color: var(--accent);
+  font: 14px/1.75 var(--mono);
+  overflow: auto;
+  border-radius: 10px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (min-width: 1600px) {
+  .studio {
+    padding: 36px 70px;
+  }
+  .input {
+    padding: 36px;
+  }
+}
+@media (max-width: 1100px) {
+  .studio {
+    padding: 20px 2.4vw;
+  }
+  .actions button {
+    padding: 8px 10px;
+  }
+  .actions {
+    gap: 7px;
+  }
+  #palette {
+    gap: 9px;
+  }
+  #palette button {
+    width: 24px;
+    height: 24px;
+  }
+  .input {
+    width: 340px;
+  }
+}
+@media (max-width: 865px) {
+  header {
+    height: 60px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand svg {
+    width: 27px;
+  }
+  main {
+    flex-direction: column-reverse;
+    min-height: 0;
+  }
+  .studio,
+  .input {
+    width: 100%;
+    padding: 22px 5vw;
+  }
+  .input {
+    border-top: 1px solid var(--border);
+    border-right: 0;
+  }
+  .studio {
+    padding-bottom: 6px;
+  }
+  #stage {
+    min-height: 120px;
+  }
+  .actions {
+    margin-top: 18px;
+  }
+  .actions button {
+    height: 38px;
+  }
+  .timeline {
+    padding: 15px 0;
+    gap: 12px;
+  }
+  #notice {
+    margin-top: 8px;
+  }
+  textarea {
+    min-height: 220px;
+  }
+}
+@media (max-width: 540px) {
+  .privacy,
+  .actions svg {
+    display: none;
+  }
+  .actions button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  #palette button {
+    width: 21px;
+    height: 21px;
+  }
+  #palette {
+    gap: 8px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  header button {
+    padding: 6px 10px;
+  }
+  #name {
+    font-size: 13px;
+  }
+  .actions {
+    gap: 5px;
+  }
+  #dims {
+    font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .actions {
+    flex-wrap: wrap;
+  }
+  #palette {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+}
+
+    </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22768%22%20height%3D%22768%22%20viewBox%3D%220%200%2080%2080%22%3E%0A%20%20%20%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2278%22%20height%3D%2278%22%20rx%3D%2219%22%20fill%3D%22%23222039%22%2F%3E%0A%20%20%20%3Cg%20transform%3D%22translate(14%2014)%22%20color%3D%22%23CEFA85%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%224.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M14%205h14L14%2047H0zm22%200h14L36%2047H22Z%22%20fill%3D%22currentColor%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M15%2026h20%22%20stroke-width%3D%226%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><meta name="theme-color" content="#66872B"><style>/* Workspace navigation and local plugin onboarding, shared by the two color schemes. */
+.odk-ui {
+  font-family:
+    Inter,
+    'Segoe UI Variable Text',
+    'Segoe UI',
+    -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+.odk-ui[data-theme='night'] {
+  color-scheme: dark;
+  --surface: #171c26;
+  --muted-ui: #a8b2c5;
+  --fg-ui: #eef1fa;
+  --line-ui: #333d4d;
+  --soft-ui: #212937;
+  --editor-ui: #10151e;
+  --tint-ui: #262c37;
+  --hover-ui: #30394a;
+}
+.odk-ui[data-theme='day'] {
+  color-scheme: light;
+  --surface: #fff;
+  --muted-ui: #586477;
+  --fg-ui: #1f2636;
+  --line-ui: #d9dfea;
+  --soft-ui: #f2f5fb;
+  --editor-ui: #f7f9fd;
+  --tint-ui: #eff3fc;
+  --hover-ui: #e8edf6;
+}
+.odk-ui [hidden] {
+  display: none !important;
+}
+.odk-ui :focus-visible {
+  outline: 3px solid var(--focus-ui);
+  outline-offset: 3px;
+}
+.odk-ui button,
+.odk-ui a,
+.odk-ui select {
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s,
+    border-color 0.16s,
+    transform 0.16s;
+}
+.odk-ui button:not(:disabled):active {
+  transform: translateY(1px);
+}
+.odk-ui button:disabled {
+  cursor: not-allowed;
+}
+.odk-ui .odk-icon {
+  display: inline-block !important;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  vertical-align: middle;
+}
+.odk-ui > header {
+  position: relative;
+  z-index: 1;
+}
+.odk-ui > header > :is(nav, .brand) {
+  max-width: 100%;
+}
+.odk-ui header :is(.brand, .logo) {
+  gap: 10px;
+  white-space: nowrap;
+  font-size: 22px;
+  font-weight: 710;
+  letter-spacing: -0.85px;
+  line-height: 1.2;
+}
+.odk-ui header :is(.brand, .logo):has(img) {
+  display: flex;
+  align-items: center;
+}
+.odk-ui button,
+.odk-ui input:not([type='range']),
+.odk-ui select {
+  font-family: inherit;
+}
+.odk-ui :is(button, select) {
+  line-height: 1.4;
+}
+.odk-ui h1,
+.odk-ui h2,
+.odk-ui h3 {
+  line-height: 1.28;
+}
+.odk-ui:lang(zh) :is(h1, h2, h3) {
+  letter-spacing: 0;
+}
+#odk-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  flex-shrink: 0;
+}
+#odk-controls button {
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  min-width: 35px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+#odk-controls svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  transform: none;
+  color: inherit;
+  flex-shrink: 0;
+}
+#odk-controls kbd {
+  font: 12px/1.4 var(--mono, monospace);
+  padding: 2px 5px;
+  border: 1px solid color-mix(in srgb, currentColor 21%, transparent);
+  border-radius: 5px;
+  white-space: nowrap;
+}
+#odk-controls #odk-install {
+  font-weight: 630;
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  padding: 7px 13px;
+}
+#odk-controls button:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+#odk-controls #odk-find {
+  opacity: 0.9;
+}
+#odk-controls #odk-theme {
+  padding: 7px;
+}
+#odk-controls #odk-install svg {
+  width: 18px;
+  height: 18px;
+}
+.odk-ui dialog.odk-dialog {
+  --ink: var(--fg-ui);
+  --gray: var(--muted-ui);
+  margin: auto;
+  box-sizing: border-box;
+  color: var(--fg-ui);
+  background: var(--surface);
+  border: 1px solid var(--line-ui);
+  box-shadow: 0 35px 100px #0004;
+  border-radius: 20px;
+  width: min(570px, 94vw);
+  padding: 24px 26px;
+  max-height: 92dvh;
+  overflow: auto;
+  text-align: left;
+  font:
+    15px/1.56 'Segoe UI',
+    system-ui,
+    sans-serif;
+  scrollbar-width: thin;
+}
+.odk-dialog::backdrop {
+  background: rgba(8, 15, 31, 0.56);
+  backdrop-filter: blur(5px);
+}
+.odk-dialog :is(.odk-title, .odk-name, .odk-links, .odk-hosts, .odk-code) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.odk-dialog .odk-title {
+  justify-content: space-between;
+  margin: 0 0 14px;
+}
+.odk-dialog h2 {
+  font-size: 22px;
+  font-weight: 680;
+  margin: 0;
+  letter-spacing: -0.5px;
+  color: var(--fg-ui);
+}
+.odk-dialog .odk-name {
+  margin: 0 0 10px;
+}
+.odk-dialog .odk-name img {
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+}
+.odk-dialog .odk-name span {
+  color: var(--muted-ui);
+  font: 13px var(--mono, monospace);
+}
+.odk-dialog button {
+  cursor: pointer;
+  padding: 8px 12px;
+  background: transparent;
+  border-radius: 8px;
+  border: 1px solid var(--line-ui);
+  color: inherit;
+  font:
+    600 13px/1.4 'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+.odk-dialog button:hover,
+.odk-dialog .odk-list .odk-selected {
+  background: var(--hover-ui);
+}
+.odk-dialog .odk-close {
+  font-size: 20px;
+  line-height: 1;
+  padding: 6px 9px;
+  background: var(--soft-ui);
+  border: none;
+}
+.odk-dialog .odk-hosts {
+  padding: 4px;
+  gap: 4px;
+  margin-top: 15px;
+  border-radius: 12px;
+  background: var(--soft-ui);
+}
+.odk-dialog .odk-hosts button {
+  flex: 1;
+  border: none;
+  color: var(--muted-ui);
+  padding: 8px;
+}
+.odk-dialog .odk-hosts button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--focus-ui);
+  box-shadow: 0 1px 5px #0002;
+}
+.odk-dialog .odk-command {
+  margin: 15px 0;
+}
+.odk-dialog .odk-command b {
+  font:
+    600 13px/1.5 'Segoe UI',
+    system-ui,
+    sans-serif;
+  white-space: pre-wrap;
+  color: var(--fg-ui);
+}
+.odk-dialog .odk-code {
+  background: var(--editor-ui);
+  border: 1px solid var(--line-ui);
+  color: var(--fg-ui);
+  border-radius: 11px;
+  flex-wrap: nowrap;
+  padding: 9px 10px 9px 14px;
+  margin-top: 6px;
+}
+.odk-dialog .odk-code code {
+  color: inherit;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  font-size: 13px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  background: none;
+}
+.odk-dialog .odk-code button {
+  color: var(--focus-ui);
+  font-size: 12px;
+  padding: 6px 10px;
+  flex-shrink: 0;
+  min-width: 56px;
+}
+.odk-dialog p,
+.odk-dialog summary {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted-ui);
+  margin: 10px 0;
+}
+.odk-dialog .odk-note {
+  font-size: 12px;
+  border-top: 1px solid var(--line-ui);
+  padding-top: 13px;
+}
+.odk-dialog summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.odk-dialog .odk-links {
+  gap: 15px 18px;
+}
+.odk-dialog .odk-links a {
+  color: var(--focus-ui);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.odk-dialog .odk-links a:hover {
+  text-decoration: underline;
+}
+#odk-search {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line-ui);
+  background: var(--editor-ui);
+  color: var(--fg-ui);
+  font:
+    16px 'Segoe UI',
+    system-ui,
+    sans-serif;
+  padding: 12px 15px;
+  border-radius: 11px;
+}
+.odk-list {
+  margin-top: 14px;
+  display: grid;
+  gap: 3px;
+}
+.odk-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: normal;
+  text-align: left;
+  padding: 10px 14px;
+}
+.odk-list button span {
+  color: var(--muted-ui);
+}
+@media (max-width: 1050px) {
+  #odk-controls kbd {
+    display: none;
+  }
+  .odk-ui > header nav {
+    gap: 7px;
+  }
+}
+@media (max-width: 860px) {
+  #odk-controls #odk-install span {
+    display: none;
+  }
+  #odk-controls button,
+  #odk-controls #odk-install {
+    padding: 6px;
+    min-width: 32px;
+    height: 34px;
+  }
+  #odk-controls {
+    gap: 3px;
+  }
+  .odk-ui .odk-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .odk-ui header :is(.brand, .logo) {
+    font-size: 20px;
+    gap: 7px;
+  }
+}
+@media (max-width: 700px) {
+  .odk-ui > header:not(:has(nav)),
+  .odk-ui > header nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    height: auto !important;
+    min-height: 60px;
+    gap: 7px;
+    padding-block: 10px;
+  }
+  .odk-ui > header .spacer {
+    display: none;
+  }
+  .odk-ui header :is(.brand, .logo):has(img) {
+    order: -4;
+    flex: 1 1 auto;
+    flex-basis: auto;
+    gap: 7px;
+    font-size: 19px;
+    width: auto;
+  }
+  #odk-controls {
+    order: -3;
+    margin-left: auto;
+  }
+  .odk-ui #lang {
+    order: -2;
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  .odk-ui header nav:has(> button) #lang::after {
+    content: none;
+  }
+  .odk-ui dialog.odk-dialog {
+    padding: 18px 15px;
+  }
+  .odk-dialog .odk-code {
+    padding: 8px 8px 8px 10px;
+    gap: 6px;
+  }
+  .odk-dialog .odk-code code {
+    font-size: 12px;
+  }
+}
+@media (max-width: 400px) {
+  .odk-ui header :is(.brand, .logo):has(img) {
+    font-size: 16px;
+    gap: 5px;
+    letter-spacing: -0.6px;
+  }
+  .odk-ui .odk-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+  }
+  #odk-controls button,
+  #odk-controls #odk-install {
+    min-width: 26px;
+    padding: 4px;
+  }
+  #odk-controls {
+    gap: 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .odk-ui *:not(svg *) {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation-duration: 0s !important;
+  }
+}
+
+.odk-ui.odk-repaint * {
+  transition: none !important;
+}
+
+body.odk-ui {
+  --canvas: #101015;
+  --card: #181920;
+  --ink: #f4f5fa;
+  --field: #101116;
+  --border: #30323e;
+  --muted: #adb1be;
+  --accent: #c8fa85;
+  --focus-ui: #cafa93;
+  --soft-ui: #242530;
+  --editor-ui: #101116;
+  --mono: 'Cascadia Mono', Consolas, Menlo, monospace;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.odk-ui[data-theme='day'] {
+  --canvas: #f2f3f7;
+  --card: #fff;
+  --ink: #191d2b;
+  --field: #f8f9fb;
+  --border: #d8dce7;
+  --muted: #5b6373;
+  --accent: #315f22;
+  --focus-ui: #415a20;
+  --soft-ui: #f0f3f6;
+  --editor-ui: #f4f6f8;
+}
+.odk-ui > header {
+  background: var(--card);
+  border-color: var(--border);
+  height: 72px;
+  padding: 0 2.9vw;
+}
+.odk-ui > header .odk-icon {
+  outline: 1px solid #786aa644;
+}
+.odk-ui header .privacy {
+  color: var(--muted);
+}
+.odk-ui button,
+.odk-ui input,
+.odk-ui select {
+  border-color: var(--border);
+  color: var(--ink);
+  background: var(--soft-ui);
+}
+.odk-ui button:not(:disabled):hover,
+.odk-ui select:hover {
+  background: var(--hover-ui);
+}
+.odk-ui .primary,
+.odk-ui .primary:not(:disabled):hover {
+  background: #cafa87;
+  color: #15250b;
+  border: 1px solid transparent;
+}
+.odk-ui[data-theme='day'] .primary {
+  border-color: #b3d885;
+}
+.odk-ui :is(#cli, #lang) {
+  background: none;
+}
+.odk-ui #openBoard {
+  border-color: #7061af;
+  background: #312a4d;
+  color: #e4dfff;
+}
+.odk-ui[data-theme='day'] #openBoard {
+  background: #ebe7ff;
+  color: #4734a0;
+  border-color: #d2c9ff;
+}
+.odk-ui main {
+  min-height: calc(100vh - 72px);
+}
+.odk-ui .input {
+  background: var(--card);
+  width: clamp(390px, 35%, 550px);
+  padding: 24px 2vw;
+}
+.odk-ui .tabs {
+  background: var(--field);
+  border-color: var(--border);
+}
+.odk-ui .tabs button {
+  background: transparent;
+  color: var(--muted);
+}
+.odk-ui .tabs button[aria-pressed='true'] {
+  background: var(--soft-ui);
+  color: var(--ink);
+  box-shadow: 0 1px 5px #09112414;
+}
+.odk-ui .tabs button[aria-pressed='true']:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.odk-ui .edit {
+  margin-top: 18px;
+}
+.odk-ui .edit label {
+  font-size: 14px;
+}
+.odk-ui .edit b {
+  background: #472732;
+  color: #ffabbe;
+  font-size: 16px;
+  line-height: 22px;
+  width: 22px;
+  text-align: center;
+  border-radius: 6px;
+}
+.odk-ui .edit label[for='after'] b {
+  background: #1a3d36;
+  color: #a5eac5;
+}
+.odk-ui .small,
+.odk-ui .small:not(:disabled):hover {
+  font-weight: 500;
+  background: none;
+  color: var(--muted);
+}
+.odk-ui .small:not(:disabled):hover {
+  color: var(--ink);
+}
+.odk-ui textarea {
+  background: var(--field);
+  border-color: var(--border);
+  color: var(--ink);
+  font: 14px/1.68 var(--mono);
+  padding: 15px 12px;
+  caret-color: var(--accent);
+}
+.odk-ui .codeArea {
+  min-height: 180px;
+  overflow: hidden;
+  display: flex;
+  flex: 1;
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--field);
+  border-radius: 11px;
+}
+.odk-ui .codeArea:focus-within {
+  border-color: var(--focus-ui);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ui) 16%, transparent);
+}
+.odk-ui .codeArea textarea {
+  resize: none;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 100%;
+  position: absolute;
+  inset: 0 0 0 38px;
+  outline: none;
+  border: 0;
+  width: calc(100% - 38px);
+  height: 100%;
+  background: transparent;
+  border-radius: 0;
+}
+.odk-ui .gutter {
+  font: 14px/1.68 var(--mono);
+  padding: 15px 10px 15px 0;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38px;
+  text-align: right;
+  white-space: pre;
+  overflow: hidden;
+  user-select: none;
+  color: var(--muted);
+  border-right: 1px solid var(--border);
+  background: var(--soft-ui);
+  opacity: 1;
+}
+.odk-ui .gutter:after {
+  content: '';
+  display: block;
+  height: 20px;
+}
+.odk-ui .bottom-row select {
+  color: var(--ink);
+}
+.odk-ui .studio {
+  padding: 30px 3.6vw;
+}
+.odk-ui #name,
+.odk-ui #position {
+  color: var(--ink);
+}
+.odk-ui #name {
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.odk-ui .namebar {
+  gap: 10px;
+}
+.odk-ui .namebar svg {
+  color: var(--accent);
+}
+.odk-ui #stage {
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  box-shadow: 0 18px 36px #00000014;
+  padding: 12px;
+  background:
+    radial-gradient(color-mix(in srgb, var(--muted) 24%, transparent) 0.8px, transparent 0.9px) 0
+      0/12px 12px,
+    var(--field);
+}
+.odk-ui #screen {
+  border-radius: 10px;
+  overflow: hidden;
+}
+.odk-ui .timeline {
+  padding: 20px 0 10px;
+  border: 0;
+}
+.odk-ui #play {
+  background: var(--ink);
+  color: var(--card);
+}
+.odk-ui #duration {
+  background: var(--soft-ui);
+}
+.odk-ui #seek {
+  background: linear-gradient(90deg, var(--accent) var(--p), var(--border) var(--p));
+}
+.odk-ui .jumpCuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0 0 19px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.odk-ui .jumpCuts button {
+  font-size: 12px;
+  gap: 8px;
+  height: auto;
+  padding: 7px;
+  color: var(--muted);
+  font-weight: 550;
+  background: transparent;
+  border: 1px solid transparent;
+}
+.odk-ui .jumpCuts button[aria-pressed='true'] {
+  background: var(--soft-ui);
+  color: var(--ink);
+  border-color: var(--border);
+}
+.odk-ui .jumpCuts button:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9989f8;
+}
+.odk-ui .jumpCuts button:first-child:before {
+  background: #ee819a;
+}
+.odk-ui .jumpCuts button:last-child:before {
+  background: #70ce99;
+}
+.odk-ui .actions {
+  margin-top: 0;
+}
+.odk-ui #palette button[aria-pressed='true'] {
+  outline-color: var(--ink);
+}
+.odk-ui dialog:not(.odk-dialog) {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--border);
+}
+.odk-ui #storyTitle,
+.odk-ui #duration,
+.odk-ui .chapter button {
+  background: var(--soft-ui);
+  color: var(--ink);
+}
+.odk-ui .chapter button[aria-pressed='true'] {
+  background: #cafa87;
+  color: #13220f;
+}
+.odk-ui #boardInfo {
+  color: var(--accent);
+}
+.odk-ui[data-theme='day'] #error {
+  color: #91254a;
+}
+@media (max-width: 1100px) {
+  .odk-ui .studio {
+    padding: 20px;
+  }
+  .odk-ui .input {
+    width: 345px;
+  }
+  .odk-ui .privacy {
+    display: none;
+  }
+}
+@media (max-width: 865px) {
+  .odk-ui .studio {
+    padding: 20px 4vw 8px;
+  }
+  .odk-ui .input {
+    width: 100%;
+    padding: 18px 4vw;
+  }
+  .odk-ui .codeArea {
+    min-height: 214px;
+  }
+  .odk-ui #stage {
+    padding: 6px;
+  }
+  .odk-ui .jumpCuts {
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .odk-ui main {
+    min-height: auto;
+  }
+}
+@media (max-width: 450px) {
+  .odk-ui header #openBoard {
+    height: 30px;
+    padding: 4px 7px;
+    order: 0;
+    font-size: 11px;
+  }
+  .odk-ui header {
+    gap: 4px !important;
+  }
+  .odk-ui #stage {
+    border-radius: 12px;
+  }
+  .odk-ui .jumpCuts button {
+    font-size: 11px;
+    padding: 6px 2px;
+  }
+  .odk-ui #palette {
+    gap: 9px;
+  }
+}
+</style></head>
+  <body class="odk-ui" data-theme="night" data-product="hunkflip">
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+      </symbol>
+      <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-1h7" /></symbol>
+      <symbol id="switch" viewBox="0 0 24 24">
+        <path d="M7 20V4m-4 4 4-4 4 4m6-4v16m4-4-4 4-4-4" />
+      </symbol>
+      <symbol id="code" viewBox="0 0 24 24">
+        <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
+      </symbol>
+      <symbol id="image" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <path d="m4 17 5-5 4 4 3-3 5 5" />
+        <circle cx="15" cy="9" r="1" />
+      </symbol>
+      <symbol id="film" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <path d="M7 5v14m10-14v14M3 10h4m-4 4h4m10-4h4m-4 4h4" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="brand"><img class="odk-icon" alt="" width="35" height="35" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22768%22%20height%3D%22768%22%20viewBox%3D%220%200%2080%2080%22%3E%0A%20%20%20%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2278%22%20height%3D%2278%22%20rx%3D%2219%22%20fill%3D%22%23222039%22%2F%3E%0A%20%20%20%3Cg%20transform%3D%22translate(14%2014)%22%20color%3D%22%23CEFA85%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%224.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M14%205h14L14%2047H0zm22%200h14L36%2047H22Z%22%20fill%3D%22currentColor%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M15%2026h20%22%20stroke-width%3D%226%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+        Hunkflip
+      </div>
+      <div class="spacer"></div>
+      <span class="privacy">
+        <i></i>
+        <span data-zh="仅在本机处理">Local only</span>
+      </span>
+      <button id="openBoard">
+        <span data-zh="分镜">Storyboard</span>
+        <span id="totalScenes"></span>
+      </button>
+      <button id="cli">
+        <svg><use href="#terminal" /></svg>
+        CLI
+      </button>
+      <div id="odk-controls">
+ <button type="button" id="odk-find" aria-label="Command menu" aria-keyshortcuts="Control+k Meta+k">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg><kbd>Ctrl K</kbd></button>
+ <button type="button" id="odk-theme" aria-label="Change appearance"></button>
+ <button type="button" id="odk-install" aria-haspopup="dialog">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5m6-5v5M6 9h12v3a6 6 0 0 1-12 0V9zm6 9v3"/></svg><span>Install plugin</span>
+ </button></div><button id="lang">中文</button>
+    </header>
+    <main>
+      <section class="input">
+        <div class="tabs">
+          <button id="snips" aria-pressed="true" data-zh="代码片段">Snippets</button>
+          <button id="diff" aria-pressed="false">Git diff</button>
+        </div>
+        <div id="snippets">
+          <div class="edit">
+            <label for="before">
+              <b>−</b>
+              <span data-zh="修改前">Before</span>
+            </label>
+            <button class="small" id="swap">
+              <svg><use href="#switch" /></svg>
+              <span data-zh="互换">Swap</span>
+            </button>
+          </div>
+          <div class="codeArea">
+            <div class="gutter" id="beforeLines" aria-hidden="true"></div>
+            <textarea id="before" spellcheck="false" wrap="off"></textarea>
+          </div>
+          <div class="edit">
+            <label for="after">
+              <b>+</b>
+              <span data-zh="修改后">After</span>
+            </label>
+            <button class="small" id="clear" data-zh="清空">Clear</button>
+          </div>
+          <div class="codeArea">
+            <div class="gutter" id="afterLines" aria-hidden="true"></div>
+            <textarea id="after" spellcheck="false" wrap="off"></textarea>
+          </div>
+        </div>
+        <div id="patch" hidden>
+          <div class="edit">
+            <label for="unified">Unified diff</label>
+            <button id="load" class="small" data-zh="打开补丁">Open patch</button>
+            <input type="file" id="file" hidden />
+          </div>
+          <textarea
+            id="unified"
+            spellcheck="false"
+            wrap="off"
+            placeholder="git diff -U3"
+          ></textarea>
+          <div class="edit">
+            <label for="hunks" data-zh="选择片段">Hunk</label>
+            <button id="split" class="small" data-zh="转到编辑器">Edit as snippets</button>
+          </div>
+          <select id="hunks"></select>
+        </div>
+        <div class="bottom-row">
+          <svg><use href="#code" /></svg>
+          <label for="sample" data-zh="加载示例">Try an example</label>
+          <select id="sample">
+            <option value="0">TypeScript</option>
+            <option value="1">Python</option>
+            <option value="2">CSS</option>
+            <option value="custom" disabled data-zh="自定义">Custom</option>
+          </select>
+        </div>
+      </section>
+      <section class="studio">
+        <div class="namebar">
+          <svg><use href="#code" /></svg>
+          <input id="name" aria-label="Filename" maxlength="120" spellcheck="false" />
+          <div id="dims"></div>
+        </div>
+        <div id="stage">
+          <div id="screen"></div>
+          <div id="error" role="alert" hidden></div>
+        </div>
+        <div class="timeline">
+          <button id="play" aria-label="Play or pause">
+            <svg viewBox="0 0 20 20">
+              <path
+                id="playIcon"
+                fill="currentColor"
+                stroke="none"
+                d="M4 3h4v14H4zM12 3h4v14h-4z"
+              />
+            </svg>
+          </button>
+          <output id="position"></output>
+          <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek" />
+          <select id="duration" aria-label="Loop duration">
+            <option value="3">3 s</option>
+            <option value="5" selected>5 s</option>
+            <option value="7">7 s</option>
+            <option value="10">10 s</option>
+          </select>
+        </div>
+        <div class="jumpCuts" role="group" aria-label="Jump to a phase">
+          <button data-phase="0.10" data-zh="修改前">Before</button>
+          <button data-phase="0.315" data-zh="过渡">Transition</button>
+          <button data-phase="0.60" data-zh="修改后">After</button>
+        </div>
+        <div class="actions">
+          <div id="palette" role="group" aria-label="Theme"></div>
+          <div class="spacer"></div>
+          <button id="png">
+            <svg><use href="#image" /></svg>
+            PNG
+          </button>
+          <button id="svg">
+            <svg><use href="#code" /></svg>
+            SVG
+          </button>
+          <button id="gif" class="primary">
+            <svg><use href="#download" /></svg>
+            <span data-zh="导出 GIF">Export GIF</span>
+          </button>
+        </div>
+        <div id="notice" role="status"></div>
+      </section>
+    </main>
+    <dialog id="board">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 data-zh="多章节动画">Storyboard</h2>
+      <p id="boardInfo" role="status"></p>
+      <div class="boardTools">
+        <button id="addCurrent" data-zh="加入当前片段">Add current</button>
+        <button id="addHunks" data-zh="加入全部片段">Add all hunks</button>
+        <button id="addExample" data-zh="示例分镜">Try example</button>
+        <button id="importStory" data-zh="导入 JSON">Import JSON</button>
+        <input type="file" id="storyInput" hidden />
+      </div>
+      <div id="boardContent">
+        <div class="boardLayout">
+          <div class="boardLeft">
+            <input
+              id="storyTitle"
+              maxlength="100"
+              placeholder="Story title"
+              aria-label="Story title"
+            />
+            <div id="chapters"></div>
+          </div>
+          <div id="boardRight">
+            <div id="boardScreen"></div>
+            <div class="boardTools">
+              <button id="storyPlay" aria-label="Play or pause">▶</button>
+              <input
+                id="storyTime"
+                type="range"
+                min="0"
+                value="0"
+                step=".01"
+                aria-label="Story time"
+              />
+              <span id="elapsed"></span>
+            </div>
+            <div class="boardTools">
+              <input id="caption" maxlength="90" aria-label="Caption" />
+              <select id="sceneDuration" aria-label="Scene duration"></select>
+              <select id="storyTheme" aria-label="Theme"></select>
+            </div>
+          </div>
+        </div>
+        <div class="boardTools">
+          <span class="spacer" data-zh="导出包含前后两版代码，分享前请检查。">
+            Both versions are included. Review the export before sharing.
+          </span>
+          <button id="storyJSON">JSON</button>
+          <button id="storySVG">SVG</button>
+          <button id="storyHTML" data-zh="HTML 播放器">HTML player</button>
+          <button id="storyGIF" class="primary">GIF</button>
+          <button id="cancelGIF" data-zh="取消" hidden>Cancel</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="usage">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2>Hunkflip CLI</h2>
+      <p data-zh="在仓库根目录运行，需要 Node.js 20 或以上版本。">
+        Run from the repository root with Node.js 20+.
+      </p>
+      <pre>
+node cli.js --demo -o demo.svg
+node cli.js a.py b.py --theme cove -o edit.svg
+git diff | node cli.js --patch - --list
+node cli.js --staged --hunk 1 -o demo.svg</pre
+      >
+      <p data-zh="在 README 插入动图">Embed the animation in a README</p>
+      <pre>![Code change](demo.svg)</pre>
+    </dialog>
+    <script type="module">
+      // All geometry is in SVG user units. A frame and a looping SVG use the same plan.
+const themes = {
+  iris: ['#5141d5', '#ac9aff', '#f3b9ec', '#19182b', '#232238'],
+  cove: ['#045572', '#23bfae', '#bbfbe0', '#0d222b', '#15313a'],
+  ember: ['#b33853', '#fa8a64', '#ffe29d', '#251c21', '#382830'],
+  ink: ['#1a2031', '#414761', '#858ea6', '#101623', '#1c2230'],
+};
+
+const snippets = [
+  {
+    name: 'profile.ts',
+    before: `async function profile(id: string) {
+  const user = await getUser(id)
+  const posts = await getPosts(id)
+
+  return { user, posts }
+}`,
+    after: `async function profile(id: string) {
+  const [user, posts] = await Promise.all([
+    getUser(id),
+    getPosts(id),
+  ])
+
+  return { user, posts }
+}`,
+  },
+  {
+    name: 'scores.py',
+    before: `def winners(scores):
+    result = []
+    for name, score in scores.items():
+        if score >= 90:
+            result.append(name)
+    return result`,
+    after: `def winners(scores):
+    return [
+        name
+        for name, score in scores.items()
+        if score >= 90
+    ]`,
+  },
+  {
+    name: 'menu.css',
+    before: `.menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}`,
+    after: `.menu {
+  display: grid;
+  place-items: center;
+  gap: 1rem;
+}`,
+  },
+];
+
+function filename(s) {
+  // Git quotes non-ASCII bytes as octal escapes unless core.quotePath=false.
+  let name = s.split('\t')[0];
+  if (name.startsWith('"') && name.endsWith('"')) {
+    name = name
+      .slice(1, -1)
+      .replace(/(?:\\[0-7]{3})+|\\./g, (m) =>
+        m.length >= 4
+          ? new TextDecoder().decode(Uint8Array.from(m.match(/[0-7]{3}/g), (v) => parseInt(v, 8)))
+          : { '\\t': '\t', '\\n': '\n' }[m] || m[1],
+      );
+  }
+  return name.replace(/^[ab]\//, '');
+}
+
+// Hunk counts keep lines like "+++ counter" inside the code, not the header.
+function parsePatch(text, { recordOps = false } = {}) {
+  if (text.length > 4_000_000) throw Error('Patch too large. Select one file first.');
+  const result = [];
+  let old = '',
+    name = '',
+    part,
+    left = 0,
+    right = 0;
+  for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
+    if (line.startsWith('\\ No newline')) continue;
+    if (part) {
+      const sigil = line[0];
+      if (![' ', '+', '-'].includes(sigil)) throw Error('Incomplete hunk. Keep context spaces.');
+      if (recordOps) part.ops.push(line);
+      if (sigil !== '+') {
+        part.before.push(line.slice(1));
+        left--;
+      }
+      if (sigil !== '-') {
+        part.after.push(line.slice(1));
+        right--;
+      }
+      if (left < 0 || right < 0) throw Error('Hunk line counts are inconsistent.');
+      if (!left && !right) {
+        result.push({ ...part, before: part.before.join('\n'), after: part.after.join('\n') });
+        part = null;
+      }
+      continue;
+    }
+    if (line.startsWith('diff --git ')) old = name = '';
+    if (line.startsWith('--- ')) old = filename(line.slice(4));
+    if (line.startsWith('+++ ')) name = filename(line.slice(4));
+    const m = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (m) {
+      left = Number(m[2] ?? '1');
+      right = Number(m[4] ?? '1');
+      if (left || right)
+        part = {
+          name: (name === '/dev/null' ? old : name) || 'snippet',
+          from: +m[1],
+          to: +m[3],
+          before: [],
+          after: [],
+          ...(recordOps ? { ops: [] } : {}),
+        };
+    }
+  }
+  if (part) throw Error('Incomplete hunk. Copy all the lines after @@.');
+  if (!result.length) throw Error('No unified text hunks found. Try git diff -U3.');
+  return result;
+}
+
+function xml(value) {
+  return String(value)
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '\ufffd')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+const keywords = new Set(
+  (
+    'function async const var let return await if else try throw catch for ' +
+    'def in from import class as of switch case while new type interface public private static final ' +
+    'export default match fn pub select where order by group limit and or yield lambda pass struct ' +
+    'package func go defer break continue extends impl void int float string bool number'
+  ).split(' '),
+);
+const tokenRE =
+  /\/\/.*|#.*|-- .+|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[\p{L}_$][\p{L}\p{M}\p{N}_$]*|\d+\.?\d*|\s+|=>|===|==|!=|&&|\|\||./gu;
+const wide =
+  /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Extended_Pictographic}\uff01-\uff60\u3000-\u303f]/u;
+function color(word, rest) {
+  if (/^(\/\/|#|-- )/.test(word)) return '#9698b8';
+  if (/^["'`]/.test(word)) return '#bef39c';
+  if (keywords.has(word.toLowerCase())) return '#c6a2ff';
+  if (/^(true|false|null|None|\d)/.test(word)) return '#ffc186';
+  if (/^[\p{L}$_]/u.test(word)) return /^\s*\(/.test(rest) ? '#79dfef' : '#f4f4ff';
+  return '#afb3d4';
+}
+
+function scan(text) {
+  if (text.length > 10000) throw Error('Use a shorter snippet (10,000 characters or fewer).');
+  const lines = text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/\n$/, '').split('\n');
+  let width = 0;
+  const tokens = [];
+  lines.forEach((line, row) => {
+    let col = 0;
+    for (const match of line.matchAll(tokenRE)) {
+      const word = match[0];
+      const size = [...word].reduce(
+        (n, ch) => n + (wide.test(ch) ? 2 : /\p{M}/u.test(ch) ? 0 : 1),
+        0,
+      );
+      if (!/^\s/.test(word))
+        tokens.push({
+          word,
+          row,
+          col,
+          size,
+          fill: color(word, line.slice(match.index + word.length)),
+        });
+      col += size;
+    }
+    width = Math.max(width, col);
+  });
+  if (width > 110 || lines.length > 26 || tokens.length > 1400) {
+    throw Error('Choose a smaller hunk (max 110 columns, 26 rows, 1,400 tokens).');
+  }
+  return { width, tokens, lines: text === '' ? [] : lines };
+}
+
+// Align in order first. Pair remaining meaningful identifiers by nearest location
+// so a moved call can travel across other lines without moving random punctuation.
+function align(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? 1 + dp[i + 1][j + 1] : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const pairs = [];
+  for (let i = 0, j = 0; i < a.length && j < b.length; ) {
+    if (a[i] === b[j]) pairs.push([i++, j++]);
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else j++;
+  }
+  return pairs;
+}
+
+function plan({ before, after, name = 'snippet' }) {
+  if (!before.trim() && !after.trim()) throw Error('Add some code to preview.');
+  const a = scan(before),
+    b = scan(after);
+  const pairs = align(
+    a.tokens.map((t) => t.word),
+    b.tokens.map((t) => t.word),
+  );
+  const matches = new Map(pairs),
+    used = new Set(matches.values());
+  const tracks = [];
+  a.tokens.forEach((t, i) => {
+    let j = matches.get(i);
+    if (j == null && /[\p{L}\d_]/u.test(t.word)) {
+      let min = Infinity;
+      b.tokens.forEach((u, k) => {
+        const d = Math.abs(u.row - t.row) * 10 + Math.abs(u.col - t.col);
+        if (!used.has(k) && t.word === u.word && d < min) {
+          min = d;
+          j = k;
+        }
+      });
+    }
+    if (j != null) used.add(j);
+    tracks.push({ start: t, end: b.tokens[j] });
+  });
+  b.tokens.forEach((t, j) => {
+    if (!used.has(j)) tracks.push({ end: t });
+  });
+  const same = align(a.lines, b.lines).length;
+  const cols = Math.max(a.width, b.width, 41);
+  const rows = Math.max(a.lines.length, b.lines.length, 9);
+  const step = Math.min(23, 940 / cols);
+  const height = Math.ceil(258 + (rows + 0.2) * step * 1.84);
+  return {
+    tracks,
+    name,
+    step,
+    width: 1200,
+    height,
+    removed: a.lines.length - same,
+    added: b.lines.length - same,
+    oldRows: a.lines.length,
+    newRows: b.lines.length,
+  };
+}
+
+function phase(time) {
+  const x = Math.max(0, Math.min(1, Math.min((time - 0.21) / 0.21, (0.99 - time) / 0.21)));
+  return x * x * (3 - 2 * x);
+}
+const round = (x) => Number(x.toFixed(2));
+function render(p, { theme = 'iris', seconds = 5, time, timing } = {}) {
+  if (!Object.hasOwn(themes, theme)) throw Error('Unknown theme.');
+  if (!(seconds >= 2 && seconds <= 12)) throw Error('Duration must be 2–12 seconds.');
+  const [a, b, c, bg, bar] = themes[theme];
+  const { height: h, width: w, step, name } = p;
+  const playing = time == null;
+  const k = playing ? 0 : phase(time);
+  const lower = h - 68;
+  const y = (r) => round(178 + (r + 1) * step * 1.84);
+  const x = (col) => round(151 + step * col);
+  const frames = [];
+  if (
+    timing &&
+    (!Number.isInteger(timing.index) ||
+      !Number.isFinite(timing.start) ||
+      !Number.isFinite(timing.total) ||
+      timing.start < 0 ||
+      timing.total < timing.start + seconds)
+  )
+    throw Error('Invalid scene timing.');
+  function tween(id, prop, v, u) {
+    if (timing) {
+      const { index, start, total } = timing;
+      const key = 'hf' + index + id;
+      const at = (x) => Number((((start + x * seconds) * 100) / total).toFixed(6)) + '%';
+      frames.push(
+        `@keyframes ${key}{0%,${at(0.2)}{${prop}:${v}}${at(0.56)},100%{${prop}:${u}}}#hf${index} .${id}{animation:${key} ${total}s cubic-bezier(.33,0,.67,1) infinite}`,
+      );
+      return;
+    }
+    frames.push(
+      `@keyframes ${id}{0%,21%,99%,100%{${prop}:${v}}42%,78%{${prop}:${u}}}.${id}{animation:${id} ${Number(seconds)}s cubic-bezier(.33,0,.67,1) infinite}`,
+    );
+  }
+  tween('exit', 'opacity', 1, 0);
+  tween('enter', 'opacity', 0, 1);
+  function fade(enter) {
+    return `class="${enter ? 'enter' : 'exit'}" opacity="${round(enter ? k : 1 - k)}"`;
+  }
+  const tokens = p.tracks
+    .map(({ start, end }, i) => {
+      const t = start || end;
+      const dx = end && start ? x(end.col) - x(start.col) : 0;
+      const dy = end && start ? y(end.row) - y(start.row) : 0;
+      let attr = '';
+      if (!start || !end) attr = fade(!start);
+      else if (dx || dy) {
+        if (playing) {
+          tween(
+            't' + i,
+            'transform',
+            'translate(0px,0px)',
+            `translate(${round(dx)}px,${round(dy)}px)`,
+          );
+          attr = `class="t${i}"`;
+        } else attr = `transform="translate(${round(dx * k)} ${round(dy * k)})"`;
+      }
+      const len = round(t.size * step);
+      const chip =
+        start && end
+          ? ''
+          : `<rect x="${x(t.col) - 1}" y="${round(y(t.row) - step * 1.19)}" width="${len + 2}" height="${round(step * 1.5)}" rx="4" fill="${end ? '#55e498' : '#ff718e'}" opacity=".14"/>`;
+      const text = (fill) =>
+        `<text x="${x(t.col)}" y="${y(t.row)}" fill="${fill}" textLength="${len}" lengthAdjust="spacingAndGlyphs">${xml(t.word)}</text>`;
+      const content =
+        start && end && start.fill !== end.fill
+          ? `<g ${fade(false)}>${text(start.fill)}</g><g ${fade(true)}>${text(end.fill)}</g>`
+          : text(t.fill);
+      return `<g ${attr}>${chip}${content}</g>`;
+    })
+    .join('');
+  let numbers = '';
+  for (let i = 0; i < Math.max(p.oldRows, p.newRows); i++) {
+    numbers += `<text x="125" y="${y(i)}" ${i < Math.min(p.oldRows, p.newRows) ? '' : fade(i >= p.oldRows)}>${i + 1}</text>`;
+  }
+  const short = Array.from(name);
+  const label = short.length > 27 ? '…' + short.slice(-26).join('') : name;
+  const badge = (after, color) =>
+    `<g ${fade(after)} fill="${color}"><circle cx="988" cy="113" r="6"/><text x="1007" y="120" font-size="21" font-weight="bold" letter-spacing="2">${after ? 'AFTER' : 'BEFORE'}</text></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img">
+<title>${xml(name)} · +${p.added} −${p.removed}</title>
+<defs>
+ <linearGradient id="sky" x2="1" y2="1"><stop stop-color="${a}"/><stop offset=".56" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>
+ <linearGradient id="glow" x1="1" x2=".1" y2=".8"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <clipPath id="panel"><rect x="64" y="68" width="1072" height="${h - 136}" rx="26"/></clipPath>
+</defs>
+${playing ? `<style>@media ${timing?.interactive ? 'all' : '(prefers-reduced-motion:no-preference)'}{${frames.join('')}}</style>` : ''}
+<rect width="1200" height="${h}" fill="url(#sky)"/>
+<g fill="url(#glow)"><path d="M80 0H700L0 460V80Z"/><path d="M765 0H1010L0 580V445Z"/><path d="M1200 75V375L590 ${h}H190Z"/></g>
+<path d="M550 ${h}L1200 188V320L840 ${h}Z" fill="#fff" opacity=".14"/>
+${[10, 20, 34].map((n) => `<rect x="${64 - n / 2}" y="${68 + n * 0.16}" width="${1072 + n}" height="${h - 136 + n * 0.6}" rx="${26 + n * 0.5}" fill="#160833" opacity=".065"/>`).join('')}
+<g clip-path="url(#panel)" font-family="Consolas,Menlo,monospace">
+<rect x="64" y="68" width="1072" height="${h - 136}" fill="${bg}"/>
+<path d="M64 68H1136V157H64Z" fill="${bar}"/>
+<path d="M64 156H1136" stroke="#fff" stroke-opacity=".1"/>
+<g fill="none" stroke="${b}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M118 102L106 113L118 124M136 102L148 113L136 124M131 98L123 128"/></g>
+<text x="174" y="122" font-size="28" fill="#f2f3ff" ${
+    Array.from(label).some((t) => wide.test(t))
+      ? 'textLength="' +
+        Math.min(
+          540,
+          Array.from(label).reduce((n, ch) => n + (wide.test(ch) ? 28 : 16), 0),
+        ) +
+        '" lengthAdjust="spacingAndGlyphs"'
+      : ''
+  }>${xml(label)}</text>
+<g font-size="24" text-anchor="end"><text x="840" y="121" fill="#8befb7">+${p.added}</text><text x="924" y="121" fill="#ff99ac">−${p.removed}</text></g>
+<path d="M955 96V129" stroke="#ffffff" opacity=".25"/>
+${badge(false, '#ff99ac')}${badge(true, '#8befb7')}
+<g font-size="${round(step * 1.8)}" xml:space="preserve"><g fill="#8586a2" text-anchor="end" font-size="${round(step * 1.25)}">${numbers}</g>${tokens}</g>
+<rect x="64" y="${lower - 4}" width="1072" height="4" fill="${b}" opacity=".38"/>
+</g></svg>`;
+}
+
+// An intentionally small GIF89a writer. No network, workers or platform codecs.
+// A shared palette makes unchanged pixels cheap to encode between frames.
+function makePalette(samples) {
+  const hist = new Map();
+  const key = (r, g, b) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+  for (const rgba of samples) {
+    for (let i = 0; i < rgba.length; i += 4) {
+      const id = key(rgba[i], rgba[i + 1], rgba[i + 2]);
+      const point = hist.get(id) || [0, 0, 0, 0];
+      for (let j = 0; j < 3; j++) point[j] += rgba[i + j];
+      point[3]++;
+      hist.set(id, point);
+    }
+  }
+  for (const point of hist.values()) {
+    for (let j = 0; j < 3; j++) point[j] /= point[3];
+  }
+  function box(points) {
+    const spans = [0, 1, 2].map((j) => {
+      const values = points.map((v) => v[j]);
+      return Math.max(...values) - Math.min(...values);
+    });
+    const span = Math.max(...spans),
+      channel = spans.indexOf(span);
+    const weight = points.reduce((a, p) => a + Math.sqrt(p[3]), 0);
+    return { channel, points, weight, score: span * Math.sqrt(weight) };
+  }
+  const boxes = [box([...hist.values()])];
+  while (boxes.length < 255) {
+    boxes.sort((a, b) => b.score - a.score);
+    if (!boxes[0].score) break;
+    const { channel: c, points, weight } = boxes.shift();
+    points.sort((a, b) => a[c] - b[c]);
+    let cut = 0,
+      sum = 0;
+    while (sum < weight / 2 && cut < points.length - 1) sum += Math.sqrt(points[cut++][3]);
+    boxes.push(box(points.slice(0, cut)), box(points.slice(cut)));
+  }
+  const rgb = boxes.map(({ points }) => {
+    const n = points.reduce((s, p) => s + p[3], 0);
+    return [0, 1, 2].map((j) => Math.round(points.reduce((s, p) => s + p[j] * p[3], 0) / n));
+  });
+  const table = new Uint8Array(768);
+  table.set(rgb.flat());
+  const lut = new Int16Array(32768).fill(-1);
+  function index(rgba) {
+    const out = new Uint8Array(rgba.length / 4);
+    for (let i = 0; i < out.length; i++) {
+      const id = key(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]);
+      if (lut[id] < 0) {
+        const [r, g, b] = hist.get(id) || [
+          (id >> 10) * 8 + 4,
+          ((id >> 5) & 31) * 8 + 4,
+          (id & 31) * 8 + 4,
+        ];
+        let best = Infinity;
+        for (let j = 0; j < rgb.length; j++) {
+          const col = rgb[j];
+          const d = (r - col[0]) ** 2 + (g - col[1]) ** 2 + (b - col[2]) ** 2;
+          if (d < best) {
+            best = d;
+            lut[id] = j;
+          }
+        }
+      }
+      out[i] = lut[id];
+    }
+    return out;
+  }
+  return { table, index };
+}
+
+function compress(pixels) {
+  const bytes = [];
+  let acc = 0,
+    bits = 0,
+    width = 9,
+    next = 258;
+  const dict = new Map();
+  function send(code) {
+    acc |= code << bits;
+    bits += width;
+    while (bits >= 8) {
+      bytes.push(acc & 255);
+      bits -= 8;
+      acc >>>= 8;
+    }
+    // The decoder learns the previous phrase after receiving this code.
+    if (next === 1 << width && width < 12) width++;
+  }
+  send(256);
+  let cur = pixels[0];
+  for (let i = 1; i < pixels.length; i++) {
+    const key = (cur << 8) | pixels[i];
+    if (dict.has(key)) {
+      cur = dict.get(key);
+      continue;
+    }
+    send(cur);
+    if (next < 4096) dict.set(key, next++);
+    else {
+      send(256);
+      dict.clear();
+      width = 9;
+      next = 258;
+    }
+    cur = pixels[i];
+  }
+  send(cur);
+  send(257);
+  if (bits) bytes.push(acc & 255);
+  return bytes;
+}
+
+function encodeGif(width, height, frames) {
+  if (!frames.length || frames.some((f) => f.rgba.length !== width * height * 4))
+    throw Error('Invalid GIF frames.');
+  const gif = gifWriter(width, height, [
+    frames[0].rgba,
+    frames[Math.floor(frames.length / 2)].rgba,
+  ]);
+  for (const frame of frames) gif.push(frame.rgba, frame.delay);
+  return gif.finish();
+}
+
+function gifWriter(width, height, samples) {
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width < 1 ||
+    height < 1 ||
+    width > 65535 ||
+    height > 65535 ||
+    width * height > 8_000_000 ||
+    !samples?.length ||
+    samples.some((s) => !s.length || s.length % 4 !== 0)
+  )
+    throw Error('Invalid GIF dimensions or palette samples.');
+  const palette = makePalette(samples);
+  const bytes = [];
+  const word = (n) => bytes.push(n & 255, n >> 8);
+  const ascii = (str) => bytes.push(...new TextEncoder().encode(str));
+  ascii('GIF89a');
+  word(width);
+  word(height);
+  bytes.push(247, 0, 0, ...palette.table, 33, 255, 11);
+  ascii('NETSCAPE2.0');
+  bytes.push(3, 1, 0, 0, 0);
+  let prev,
+    closed = false;
+  const chunks = [];
+  let size = 0;
+  function push(rgba, delay) {
+    if (
+      closed ||
+      rgba.length !== width * height * 4 ||
+      !Number.isInteger(delay) ||
+      delay < 1 ||
+      delay > 65535
+    )
+      throw Error('Invalid GIF frame.');
+    const data = palette.index(rgba);
+    let l = width,
+      r = -1,
+      t = height,
+      b = -1;
+    if (prev) {
+      for (let i = 0; i < data.length; i++) {
+        if (data[i] === prev[i]) continue;
+        const x = i % width,
+          y = Math.floor(i / width);
+        l = Math.min(l, x);
+        r = Math.max(r, x);
+        t = Math.min(t, y);
+        b = Math.max(b, y);
+      }
+      if (r < 0) l = r = t = b = 0;
+    } else {
+      l = t = 0;
+      r = width - 1;
+      b = height - 1;
+    }
+    const pixels = new Uint8Array((r - l + 1) * (b - t + 1));
+    let n = 0;
+    for (let y = t; y <= b; y++)
+      for (let x = l; x <= r; x++) {
+        const pos = y * width + x;
+        pixels[n++] = prev && data[pos] === prev[pos] ? 255 : data[pos];
+      }
+    prev = data;
+    bytes.push(33, 249, 4, 5);
+    word(delay);
+    bytes.push(255, 0, 44);
+    word(l);
+    word(t);
+    word(r - l + 1);
+    word(b - t + 1);
+    bytes.push(0, 8);
+    const codes = compress(pixels);
+    for (let i = 0; i < codes.length; i += 255) {
+      const part = codes.slice(i, i + 255);
+      bytes.push(part.length, ...part);
+    }
+    bytes.push(0);
+    size += bytes.length;
+    if (size > 64_000_000) throw Error('GIF exceeds 64 MB. Select fewer scenes.');
+    chunks.push(Uint8Array.from(bytes));
+    bytes.length = 0;
+  }
+  return {
+    push,
+    finish() {
+      if (!prev || closed) throw Error('Empty or finalized GIF.');
+      closed = true;
+      const output = new Uint8Array(size + 1);
+      let at = 0;
+      for (const part of chunks) {
+        output.set(part, at);
+        at += part.length;
+      }
+      chunks.length = 0;
+      output[size] = 59;
+      return output;
+    },
+  };
+}
+
+async function animateGif(seconds, capture, progress) {
+  const frames = [];
+  const steps = Math.round(Math.min(18, seconds * 3));
+  let w, h;
+  for (let i = 0; i <= steps; i++) {
+    const ctx = await capture(0.21 + (0.21 * i) / steps);
+    w = ctx.canvas.width;
+    h = ctx.canvas.height;
+    frames.push({
+      rgba: ctx.getImageData(0, 0, w, h).data,
+      delay: Math.round((21 * seconds) / steps),
+    });
+    progress(Math.round((90 * (i + 1)) / (steps + 1)));
+  }
+  frames.at(-1).delay = Math.round(36 * seconds);
+  frames[0].delay =
+    Math.round(seconds * 100) - frames.at(-1).delay - (steps - 1) * 2 * frames[1].delay;
+  return encodeGif(w, h, frames.concat(frames.slice(1, -1).reverse()));
+}
+
+
+
+
+const storyboardLimits = { scenes: 24, tracks: 16000, bytes: 1000000 };
+function validateTitle(value, max) {
+  if (
+    typeof value !== 'string' ||
+    ![...value].length ||
+    [...value].length > max ||
+    /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(value)
+  )
+    throw Error('Use a plain, single-line title or caption (max ' + max + ' characters).');
+  return value;
+}
+// Pair runs of deletions/insertions until the next context line. This prevents
+// a tall insertion from pushing unchanged context into unrelated chapters.
+function paginate(hunk, limit = 18) {
+  if (!Number.isInteger(limit) || limit < 3 || limit > 26)
+    throw Error('Rows per scene must be 3–26.');
+  const groups = [];
+  let a = [],
+    b = [];
+  function flush() {
+    if (a.length || b.length) groups.push({ a, b });
+    a = [];
+    b = [];
+  }
+  if (hunk.ops) {
+    for (const line of hunk.ops) {
+      if (line[0] === ' ') {
+        flush();
+        a.push(line.slice(1));
+        b.push(line.slice(1));
+        flush();
+      } else if (line[0] === '-') a.push(line.slice(1));
+      else b.push(line.slice(1));
+    }
+  } else {
+    a = hunk.before === '' ? [] : hunk.before.replace(/\r\n/g, '\n').split('\n');
+    b = hunk.after === '' ? [] : hunk.after.replace(/\r\n/g, '\n').split('\n');
+  }
+  flush();
+  const pages = [];
+  let from = hunk.from ?? 1,
+    to = hunk.to ?? 1;
+  const emit = () => {
+    if (a.length || b.length) {
+      const before = a.join('\n'),
+        after = b.join('\n');
+      pages.push({
+        name: hunk.name,
+        from,
+        to,
+        before,
+        after,
+        oldCount: a.length,
+        newCount: b.length,
+      });
+      from += a.length;
+      to += b.length;
+      a = [];
+      b = [];
+      if (pages.length > storyboardLimits.scenes)
+        throw Error('Select fewer hunks (24 scenes maximum).');
+    }
+  };
+  for (const group of groups) {
+    const size = Math.max(group.a.length, group.b.length);
+    if (size <= limit && (a.length + group.a.length > limit || b.length + group.b.length > limit))
+      emit();
+    for (let i = 0; i < size; i++) {
+      if ((i < group.a.length && a.length >= limit) || (i < group.b.length && b.length >= limit))
+        emit();
+      if (i < group.a.length) a.push(group.a[i]);
+      if (i < group.b.length) b.push(group.b[i]);
+    }
+  }
+  emit();
+  return pages;
+}
+
+function compose(
+  hunks,
+  { title = 'Code changes', theme = 'iris', seconds = 4, rows = 18 } = {},
+) {
+  const scenes = [];
+  for (const hunk of hunks) {
+    const pages = paginate(hunk, rows);
+    for (const [i, page] of pages.entries()) {
+      const short = [...page.name].slice(-50).join('');
+      const caption =
+        short + ' · +' + page.to + (pages.length > 1 ? ' · ' + (i + 1) + '/' + pages.length : '');
+      scenes.push({ ...page, seconds, caption });
+      if (scenes.length > storyboardLimits.scenes)
+        throw Error('Select fewer hunks (24 scenes maximum).');
+    }
+  }
+  return { format: 'hunkflip/story-v1', title, theme, scenes };
+}
+function compileStory(input) {
+  if (
+    input?.format !== 'hunkflip/story-v1' ||
+    !Array.isArray(input.scenes) ||
+    !input.scenes.length ||
+    input.scenes.length > storyboardLimits.scenes
+  )
+    throw Error('Expected a storyboard with 1–24 scenes.');
+  if (!Object.hasOwn(themes, input.theme)) throw Error('Unknown theme.');
+  const title = validateTitle(input.title, 100);
+  let tracks = 0,
+    total = 0,
+    height = 0;
+  const scenes = input.scenes.map((source, index) => {
+    if (
+      typeof source?.before !== 'string' ||
+      typeof source?.after !== 'string' ||
+      !Number.isInteger(source.seconds) ||
+      source.seconds < 2 ||
+      source.seconds > 12
+    )
+      throw Error(
+        'Scene ' + (index + 1) + ' requires text on both sides and a duration of 2–12 seconds.',
+      );
+    const name = validateTitle(source.name, 240);
+    const caption = validateTitle(source.caption || name, 90);
+    let scene;
+    try {
+      scene = plan({ name, before: source.before, after: source.after });
+    } catch (e) {
+      throw Error('Scene ' + (index + 1) + ': ' + e.message);
+    }
+    const seconds = source.seconds,
+      start = total;
+    total += seconds;
+    tracks += scene.tracks.length;
+    if (tracks > storyboardLimits.tracks)
+      throw Error('Storyboard exceeds 16,000 tokens. Select fewer scenes.');
+    height = Math.max(height, scene.height);
+    return {
+      index,
+      name,
+      caption,
+      seconds,
+      start,
+      before: source.before,
+      after: source.after,
+      plan: scene,
+    };
+  });
+  return { theme: input.theme, title, width: 1200, height: height + 90, total, scenes };
+}
+function sceneAt(story, at) {
+  if (!Number.isFinite(at)) throw Error('Invalid playhead.');
+  const t = Math.max(0, Math.min(at, story.total));
+  const scene = story.scenes.find((s) => t < s.start + s.seconds) ?? story.scenes.at(-1);
+  return { scene, progress: (t - scene.start) / scene.seconds };
+}
+function percent(value) {
+  return Number((100 * value).toFixed(6)) + '%';
+}
+function timelineStyle(story, scene, interactive) {
+  const { start, seconds, index } = scene;
+  const from = percent(start / story.total),
+    to = percent((start + seconds) / story.total);
+  const values = (index === 0 ? '' : '0%{opacity:0}') + from + '{opacity:1}' + to + '{opacity:0}';
+  return `<style>@media ${interactive ? 'all' : '(prefers-reduced-motion:no-preference)'}{@keyframes hfshow${index}{${values}}#hf${index}{animation:hfshow${index} ${story.total}s steps(1,end) infinite}}</style>`;
+}
+function sceneMarkup(story, scene, interactive, progress) {
+  const { index, seconds, start, caption } = scene;
+  const id = 'hf' + index;
+  const still = progress !== undefined;
+  // Local animation runs once, then holds on the edit until the cut.
+  const t = still ? 0.21 + 0.21 * Math.max(0, Math.min(1, (progress - 0.2) / 0.36)) : undefined;
+  let svg = render(
+    { ...scene.plan, height: story.height - 90 },
+    {
+      theme: story.theme,
+      seconds,
+      time: t,
+      timing: { index, start, total: story.total, interactive },
+    },
+  );
+  svg = svg
+    .replace(/id="(sky|glow|panel)"/g, (_, key) => 'id="' + id + key + '"')
+    .replace(
+      /(fill|clip-path)="url\(#(sky|glow|panel)\)"/g,
+      (_, attr, key) => attr + '="url(#' + id + key + ')"',
+    );
+  const display = [...caption].reduce((n, c) => n + (/[^\u0020-\u007e]/.test(c) ? 28 : 15), 0);
+  const fit = display > 900 ? ' textLength="900" lengthAdjust="spacingAndGlyphs"' : '';
+  return `${still ? '' : timelineStyle(story, scene, interactive)}<g id="${id}" opacity="${still || index === 0 ? 1 : 0}">
+${svg}
+<g font-family="Consolas,Menlo,monospace" font-size="27">
+<text x="62" y="${story.height - 36}" fill="#bcf98a">${String(index + 1).padStart(2, '0')} / ${String(story.scenes.length).padStart(2, '0')}</text>
+<text x="225" y="${story.height - 36}" fill="#f5f6fa"${fit}>${xml(caption)}</text></g></g>`;
+}
+function renderStory(story, { at, interactive = false } = {}) {
+  const body =
+    at === undefined
+      ? story.scenes.map((s) => sceneMarkup(story, s, interactive)).join('\n')
+      : (() => {
+          const { scene, progress } = sceneAt(story, at);
+          return sceneMarkup(story, scene, interactive, progress);
+        })();
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${story.height}" viewBox="0 0 1200 ${story.height}" role="img">
+<title>${xml(story.title)}</title><desc>${story.scenes.map((s) => xml(s.caption)).join(' · ')}</desc>
+<rect width="1200" height="${story.height}" fill="#111322"/>${body}</svg>`;
+}
+function schedule(story) {
+  const frames = [];
+  for (const scene of story.scenes) {
+    const steps = Math.min(20, 4 * scene.seconds);
+    const duration = 100 * scene.seconds;
+    const change = Math.round(duration * 0.36);
+    const initial = Math.round(duration * 0.2);
+    frames.push({ at: scene.start, delay: initial });
+    for (let i = 1; i <= steps; i++) {
+      const at = scene.start + scene.seconds * (0.2 + (0.36 * i) / steps);
+      frames.push({
+        at,
+        delay: Math.round((change * i) / steps) - Math.round((change * (i - 1)) / steps),
+      });
+    }
+    frames.at(-1).delay += duration - initial - change;
+  }
+  return frames;
+}
+async function storyGif(story, raster, { width = 800, notify = () => {}, signal } = {}) {
+  if (!Number.isInteger(width) || width < 320 || width > 1200)
+    throw Error('Export width must be 320–1200.');
+  const height = Math.round((story.height * width) / 1200);
+  const frames = schedule(story);
+  const sampleIndices = [0, Math.floor(frames.length / 2), frames.length - 1];
+  const capture = async (index, w, h) => {
+    signal?.throwIfAborted();
+    const image = renderStory(story, { at: frames[index].at });
+    const ctx = await raster(image, w, h);
+    return ctx.getImageData(0, 0, w, h).data;
+  };
+  const samples = [];
+  for (const i of sampleIndices)
+    samples.push(await capture(i, 420, Math.round(story.height * 0.35)));
+  const gif = gifWriter(width, height, samples);
+  for (const [i, frame] of frames.entries()) {
+    gif.push(await capture(i, width, height), frame.delay);
+    notify(i + 1, frames.length);
+    if (i % 4 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return gif.finish();
+}
+
+// Standalone player: captions and source are XML-escaped; no user data enters script.
+function storyHTML(story) {
+  const chapters = story.scenes
+    .map(
+      (s, i) =>
+        `<button data-at="${s.start}" aria-pressed="${i === 0}"><span>${i + 1}. ${xml(s.caption)}</span> <small>${s.seconds}s</small></button>`,
+    )
+    .join('');
+  const transcript = story.scenes
+    .map(
+      (s) => `<article><h3>${xml(s.caption)}</h3><div class="pair">
+ <div><strong>Before</strong><pre>${xml(s.before)}</pre></div>
+ <div><strong>After</strong><pre>${xml(s.after)}</pre></div></div></article>`,
+    )
+    .join('');
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none'">
+<title>${xml(story.title)}</title>
+<style>*{box-sizing:border-box}body{margin:auto;padding:2.5vw;width:min(100%,1300px);background:#101118;color:#f6f6fa;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:clamp(20px,2.5vw,34px)}h1,h3,button{overflow-wrap:anywhere}main{display:grid;grid-template-columns:minmax(0,3fr) minmax(180px,1fr);gap:20px}
+section,aside{min-width:0}#film{background:#111322;border-radius:14px;overflow:hidden}
+#film>svg{width:100%;height:auto;display:block;max-height:68vh}
+aside{display:grid;align-content:start;gap:8px;max-height:72vh;overflow:auto;padding:4px}
+button{border:1px solid #363947;color:inherit;background:#1e212e;cursor:pointer;font:inherit;border-radius:10px;padding:10px}
+aside button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+[aria-pressed=true],#play{background:#c4fc82;color:#11131a}
+.controls{display:flex;align-items:center;gap:12px;margin:14px 0}input{flex:1;min-width:0;accent-color:#c4fc82}
+button:focus-visible,summary:focus-visible{outline:2px solid #b2a2ff}
+summary{cursor:pointer}details{border-top:1px solid #41465b;padding:18px 0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+pre{overflow:auto;padding:14px;background:#1c1e27;font-size:14px;border-radius:10px}
+@media(max-width:800px){main,.pair{grid-template-columns:minmax(0,1fr)}aside{max-height:200px}.controls{flex-wrap:wrap}}
+@media print{body{color:#111;background:white}main{display:none}details>article{display:block}pre{background:#eee;white-space:pre-wrap}}</style></head>
+<body><h1>${xml(story.title)}</h1><main><section><div id="film">${renderStory(story, { interactive: true })}</div>
+<div class="controls"><button id="play">Play</button><input id="timeline" aria-label="Seek" type="range" step="0.01" min="0" max="${story.total}" value="0"><output id="clock"></output></div></section>
+<aside aria-label="Chapters">${chapters}</aside></main>
+<details id="transcript"><summary>Read the code · ${story.scenes.length} scenes</summary>${transcript}</details>
+<script>
+const $=id=>document.getElementById(id);
+const chapters=[...document.querySelectorAll('button[data-at]')];
+const animations=$('film').getAnimations({subtree:true});
+for(const a of animations)a.pause();
+let running=!matchMedia('(prefers-reduced-motion: reduce)').matches,t=0,last=0,prior=-1;
+const total=Number($('timeline').max);
+function sync(){
+ const active=chapters.findLastIndex(button=>+button.dataset.at<=t);
+ if(prior!==active){
+  for(const [index,button] of chapters.entries())button.setAttribute('aria-pressed',active===index);
+  prior=active;
+ }
+ $('play').textContent=running?'Pause':'Play';
+ $('clock').textContent=t.toFixed(1)+' / '+total+' s';
+ $('timeline').value=t;
+ for(const animation of animations)animation.currentTime=Math.min(t,total-.0001)*1000;
+}
+function tick(time){
+ if(running&&!document.hidden){t=(t+Math.min(100,time-last)/1000)%total;sync()}
+ last=time;requestAnimationFrame(tick)
+}
+for(const button of chapters)button.onclick=()=>{t=+button.dataset.at+.001;sync()};
+$('play').onclick=()=>{running=!running;sync()};
+$('timeline').oninput=()=>{running=false;t=Number($('timeline').value);sync()};
+document.addEventListener('keydown',e=>{
+ if(e.key===' '&&e.target===document.body){e.preventDefault();$('play').click()}
+});
+window.addEventListener('beforeprint',()=>{$('transcript').open=true});
+sync();requestAnimationFrame(tick);
+<\/script></body></html>`;
+}
+
+const $ = (id) => document.getElementById(id);
+let theme = 'iris',
+  patchMode = false,
+  hunks = [],
+  current,
+  busy = false;
+let zh = false,
+  time = 0,
+  last = 0,
+  anims = [],
+  snippetName = snippets[0].name;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let running = !reduced;
+const say = (en, cn) => (zh ? cn : en);
+const length = () => +$('duration').value;
+const info = (text) => {
+  $('notice').textContent = text;
+};
+const trio = ['png', 'gif', 'svg'];
+
+function translate() {
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-zh]').forEach((el) => {
+    el.dataset.en ??= el.textContent;
+    el.textContent = say(el.dataset.en, el.dataset.zh);
+  });
+  $('lang').textContent = say('中文', 'EN');
+  info('');
+}
+$('lang').onclick = () => {
+  zh = !zh;
+  translate();
+  if (!current) {
+    if (patchMode) patchInput();
+    else preview();
+  }
+};
+$('cli').onclick = () => $('usage').showModal();
+function controls() {
+  trio.forEach((id) => ($(id).disabled = busy || !current));
+  $('seek').disabled = $('play').disabled = !current;
+  $('playIcon').setAttribute('d', running ? 'M4 3h4v14H4zM12 3h4v14h-4z' : 'M5 2v16l13-8z');
+}
+function showFrame() {
+  const focus = phase(time);
+  for (const b of document.querySelectorAll('.jumpCuts button')) {
+    const active =
+      +b.dataset.phase === 0.1
+        ? focus === 0
+        : +b.dataset.phase === 0.6
+          ? focus === 1
+          : focus !== 0 && focus !== 1;
+    if (b.getAttribute('aria-pressed') !== String(active))
+      b.setAttribute('aria-pressed', String(active));
+  }
+  $('seek').value = time * 1000;
+  $('seek').style.setProperty('--p', time * 100 + '%');
+  $('position').textContent = (time * length()).toFixed(1) + 's';
+  if (anims.length)
+    anims.forEach((a) => {
+      a.currentTime = time * length() * 1000;
+    });
+  else if (current) $('screen').innerHTML = render(current, { theme, time });
+}
+function tick(stamp) {
+  if (running && current && !document.hidden) {
+    time = (time + Math.min(80, stamp - last) / (1000 * length())) % 1;
+    showFrame();
+  }
+  last = stamp;
+  requestAnimationFrame(tick);
+}
+function preview() {
+  for (const key of ['before', 'after']) {
+    const input = $(key),
+      gutter = $(key + 'Lines');
+    const count = Math.min(500, input.value.split('\n', 501).length);
+    if (gutter.dataset.count !== String(count)) {
+      gutter.textContent = Array.from({ length: count }, (_, i) => String(i + 1)).join('\n');
+      gutter.dataset.count = count;
+    }
+    input.onscroll = () => {
+      gutter.scrollTop = input.scrollTop;
+    };
+    gutter.scrollTop = input.scrollTop;
+  }
+  anims = [];
+  if (!busy) info('');
+  try {
+    const item = patchMode
+      ? hunks[+$('hunks').value]
+      : { before: $('before').value, after: $('after').value };
+    if (!item)
+      throw Error(say('Paste a unified diff with @@ headers.', '请粘贴包含 @@ 行的统一差异补丁。'));
+    current = plan({ ...item, name: $('name').value || 'snippet' });
+    $('dims').textContent = current.width + ' × ' + current.height;
+    $('screen').hidden = false;
+    $('screen').innerHTML = render(current, { theme, seconds: length() });
+    anims = $('screen').getAnimations({ subtree: true });
+    for (const a of anims) a.pause();
+    $('error').hidden = true;
+    showFrame();
+  } catch (e) {
+    fail(e);
+  }
+  controls();
+}
+const translations = {
+  'Patch too large. Select one file first.': '补丁太大，请先选取一个文件。',
+  'Incomplete hunk. Keep context spaces.': '片段不完整，请保留上下文行首的空格。',
+  'Hunk line counts are inconsistent.': '片段行数与标记不一致。',
+  'Incomplete hunk. Copy all the lines after @@.': '片段不完整，请复制 @@ 后的所有行。',
+  'No unified text hunks found. Try git diff -U3.': '没有识别出补丁，请尝试 git diff -U3。',
+  'Use a shorter snippet (10,000 characters or fewer).': '请使用不超过一万个字符的代码片段。',
+  'Choose a smaller hunk (max 110 columns, 26 rows, 1,400 tokens).':
+    '片段太长，最多支持 110 列、26 行和 1,400 个词元。',
+  'Add some code to preview.': '在编辑器里输入代码即可预览。',
+};
+function fail(e) {
+  current = null;
+  $('screen').hidden = true;
+  $('screen').replaceChildren();
+  $('dims').textContent = '';
+  $('error').textContent = zh ? translations[e.message] || e.message : e.message;
+  $('error').hidden = false;
+  controls();
+}
+function useHunk() {
+  $('name').value = hunks[+$('hunks').value]?.name || '';
+  preview();
+}
+function patchInput() {
+  $('hunks').replaceChildren();
+  hunks = [];
+  try {
+    hunks = parsePatch($('unified').value, { recordOps: true });
+    hunks.forEach((h, i) => $('hunks').add(new Option(i + 1 + '  ·  ' + h.name + '  +' + h.to, i)));
+    useHunk();
+  } catch (e) {
+    fail(e);
+  }
+  $('split').disabled = !hunks.length;
+}
+function mode(diff) {
+  if (!patchMode && diff) snippetName = $('name').value;
+  if (patchMode && !diff) $('name').value = snippetName;
+  patchMode = diff;
+  $('snippets').hidden = diff;
+  $('patch').hidden = !diff;
+  $('snips').setAttribute('aria-pressed', !diff);
+  $('diff').setAttribute('aria-pressed', diff);
+  if (diff) patchInput();
+  else preview();
+}
+function fill(item) {
+  snippetName = item.name;
+  const index = snippets.indexOf(item);
+  $('sample').value = index === -1 ? 'custom' : String(index);
+  for (const k of ['before', 'after', 'name']) $(k).value = item[k];
+  mode(false);
+}
+$('snips').onclick = () => mode(false);
+$('diff').onclick = () => mode(true);
+$('unified').oninput = patchInput;
+$('load').onclick = () => $('file').click();
+$('file').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  if (file.size > 4_000_000)
+    return info(say('Pick a file below 4 MB.', '请选择小于 4 MB 的补丁。'));
+  $('unified').value = await file.text();
+  patchInput();
+};
+$('split').onclick = () => fill(hunks[+$('hunks').value]);
+$('hunks').onchange = useHunk;
+$('sample').onchange = (e) => {
+  fill(snippets[+e.target.value]);
+};
+$('swap').onclick = () => {
+  const a = $('before'),
+    b = $('after');
+  [a.value, b.value] = [b.value, a.value];
+  $('sample').value = 'custom';
+  preview();
+};
+$('clear').onclick = () => {
+  fill({ before: '', after: '', name: '' });
+  $('before').focus();
+};
+for (const k of ['name', 'before', 'after', 'duration'])
+  $(k).oninput = () => {
+    if (!patchMode && k !== 'duration') $('sample').value = 'custom';
+    preview();
+  };
+$('play').onclick = () => {
+  running = !running;
+  controls();
+};
+$('seek').oninput = (e) => {
+  running = false;
+  time = e.target.value / 1000;
+  controls();
+  showFrame();
+};
+for (const [id, colors] of Object.entries(themes)) {
+  const button = document.createElement('button');
+  button.style.background = 'linear-gradient(135deg,' + colors.slice(0, 3).join(',') + ')';
+  button.title = id;
+  button.setAttribute('aria-label', id);
+  button.setAttribute('aria-pressed', id === theme);
+  button.onclick = () => {
+    theme = id;
+    for (const b of $('palette').children) b.setAttribute('aria-pressed', b === button);
+    preview();
+  };
+  $('palette').append(button);
+}
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function raster(svg, width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const image = new Image();
+  image.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    await image.decode();
+    ctx.drawImage(image, 0, 0, width, height);
+  } finally {
+    URL.revokeObjectURL(image.src);
+  }
+  return ctx;
+}
+
+async function save(kind) {
+  const p = current,
+    settings = { theme, seconds: length() };
+  const frame = (time) => render(p, { ...settings, time });
+  busy = true;
+  controls();
+  try {
+    const name =
+      (p.name
+        .split(/[\\/]/)
+        .at(-1)
+        .replace(/[^\p{L}\d._-]/gu, '_') || 'change') +
+      '.' +
+      kind;
+    let blob;
+    if (kind === 'svg') blob = new Blob([render(p, settings)], { type: 'image/svg+xml' });
+    else if (kind === 'png') {
+      const ctx = await raster(frame(time), p.width, p.height);
+      blob = await new Promise((resolve) => ctx.canvas.toBlob(resolve));
+    } else {
+      const data = await animateGif(
+        settings.seconds,
+        (t) => raster(frame(t), 900, Math.round(p.height * 0.75)),
+        (pct) => info(say('Encoding locally… ', '本地编码中… ') + pct + '%'),
+      );
+      blob = new Blob([data], { type: 'image/gif' });
+    }
+    download(blob, name);
+    info(name + '  ·  ' + (blob.size / 1024).toFixed(1) + ' KB');
+  } catch (e) {
+    info(say('Export failed. ', '导出失败。') + e.message);
+  } finally {
+    busy = false;
+    controls();
+  }
+}
+for (const kind of trio) $(kind).onclick = () => save(kind);
+for (const b of document.querySelectorAll('.jumpCuts button'))
+  b.onclick = () => {
+    if (!current) return;
+    running = false;
+    time = +b.dataset.phase;
+    controls();
+    showFrame();
+  };
+$('unified').value =
+  '--- a/hello.py\n+++ b/hello.py\n@@ -1,2 +1,2 @@\n def hello(name):\n-    print(name)\n+    print(f"Hello, {name}!")';
+fill(snippets[0]);
+if (new URLSearchParams(location.search).get('lang') === 'zh') $('lang').click();
+requestAnimationFrame(tick);
+
+// Drafts are held in memory. Only explicit exports create files.
+let model = compose([]),
+  movie = null,
+  playhead = 0,
+  playing = false,
+  selectedScene = -1;
+let animations = [],
+  lastFrame = 0,
+  exportTask;
+const boardInfo = (value) => {
+  $('boardInfo').textContent = value;
+};
+function selectScene(index) {
+  selectedScene = index;
+  const scene = model.scenes[index];
+  $('caption').value = scene.caption;
+  $('sceneDuration').value = scene.seconds;
+  for (const [i, row] of [...$('chapters').children].entries()) {
+    row.firstChild.setAttribute('aria-pressed', i === index);
+  }
+}
+function seekStory(at) {
+  if (!movie) return;
+  playhead = Math.max(0, Math.min(movie.total, at));
+  const frame = sceneAt(movie, playhead);
+  if (frame.scene.index !== selectedScene) selectScene(frame.scene.index);
+  $('storyTime').value = playhead;
+  $('elapsed').textContent = playhead.toFixed(1) + ' / ' + movie.total + ' s';
+  $('storyPlay').textContent = playing ? 'Ⅱ' : '▶';
+  for (const animation of animations)
+    animation.currentTime = Math.min(playhead, movie.total - 0.0001) * 1000;
+  if (!animations.length) $('boardScreen').innerHTML = renderStory(movie, { at: playhead });
+}
+function animateBoard(stamp) {
+  if (!$('board').open) return;
+  if (playing && movie && !document.hidden)
+    seekStory((playhead + Math.min(80, stamp - lastFrame) / 1000) % movie.total);
+  lastFrame = stamp;
+  requestAnimationFrame(animateBoard);
+}
+function mutate(callback, focus = selectedScene) {
+  if (exportTask) return;
+  const next = structuredClone(model);
+  callback(next);
+  try {
+    showBoard(next, focus);
+  } catch (e) {
+    boardInfo(e.message);
+  }
+}
+function chapterButton(title, hint, action) {
+  const button = document.createElement('button');
+  button.textContent = title;
+  button.title = hint;
+  button.setAttribute('aria-label', hint);
+  button.onclick = action;
+  return button;
+}
+function showBoard(next, focus = 0) {
+  const compiled = next.scenes.length ? compileStory(next) : null;
+  const svg = compiled ? renderStory(compiled, { interactive: true }) : '';
+  playing = false;
+  model = next;
+  movie = compiled;
+  $('boardContent').hidden = !movie;
+  $('totalScenes').textContent = movie ? model.scenes.length : '';
+  $('storyTitle').value = model.title;
+  $('storyTheme').value = model.theme;
+  $('chapters').replaceChildren();
+  $('boardScreen').replaceChildren();
+  animations = [];
+  selectedScene = -1;
+  boardInfo(
+    movie
+      ? say('Edit captions, order and duration.', '点击片段，可编辑字幕、顺序与时长。')
+      : say(
+          'Add a snippet, import a manifest or try the sample.',
+          '加入当前片段、导入分镜或打开示例。',
+        ),
+  );
+  if (!movie) return;
+  for (const [i, scene] of model.scenes.entries()) {
+    const row = document.createElement('div');
+    row.className = 'chapter';
+    const label = i + 1 + '. ' + scene.name;
+    const select = chapterButton(label, scene.caption, () => {
+      playing = false;
+      seekStory(movie.scenes[i].start + 0.001);
+    });
+    const move = (offset) =>
+      mutate((m) => {
+        const [value] = m.scenes.splice(i, 1);
+        m.scenes.splice(i + offset, 0, value);
+      }, i + offset);
+    const up = chapterButton('↑', say('Move up', '上移'), () => move(-1));
+    up.disabled = i === 0;
+    const down = chapterButton('↓', say('Move down', '下移'), () => move(1));
+    down.disabled = i === model.scenes.length - 1;
+    const remove = chapterButton('×', say('Remove', '移除'), () =>
+      mutate((m) => m.scenes.splice(i, 1), i),
+    );
+    row.append(select, up, down, remove);
+    $('chapters').append(row);
+  }
+  $('boardScreen').style.setProperty('--content-height', movie.height - 90 + 'px');
+  $('boardScreen').innerHTML = svg;
+  animations = $('boardScreen').getAnimations({ subtree: true });
+  animations.forEach((a) => a.pause());
+  $('storyTime').max = movie.total;
+  seekStory(movie.scenes[Math.max(0, Math.min(focus, movie.scenes.length - 1))].start + 0.001);
+}
+function addScenes(hunks) {
+  try {
+    const batch = compose(hunks, { title: model.title, theme, seconds: length() });
+    mutate((m) => {
+      if (!m.scenes.length) m.theme = theme;
+      m.scenes.push(...batch.scenes);
+    }, model.scenes.length);
+  } catch (e) {
+    boardInfo(e.message);
+  }
+}
+$('openBoard').onclick = () => {
+  $('board').showModal();
+  $('addHunks').disabled = !patchMode || !hunks.length;
+  $('addCurrent').disabled = patchMode ? !hunks.length : !($('before').value || $('after').value);
+  showBoard(model, selectedScene);
+  requestAnimationFrame(animateBoard);
+};
+$('board').onclose = () => {
+  playing = false;
+  exportTask?.abort();
+  $('boardScreen').replaceChildren();
+  animations = [];
+};
+$('addCurrent').onclick = () => {
+  const data = patchMode
+    ? hunks[+$('hunks').value]
+    : { before: $('before').value, after: $('after').value };
+  addScenes([{ ...data, name: $('name').value || 'snippet' }]);
+};
+$('addHunks').onclick = () => addScenes(hunks);
+$('addExample').onclick = () => addScenes(snippets);
+for (let n = 2; n <= 12; n++) $('sceneDuration').add(new Option(n + ' s', n));
+for (const name of Object.keys(themes)) $('storyTheme').add(new Option(name, name));
+$('storyTime').oninput = (e) => {
+  playing = false;
+  seekStory(+e.target.value);
+};
+$('storyPlay').onclick = () => {
+  playing = !playing;
+  seekStory(playhead);
+};
+$('storyTitle').onchange = (e) =>
+  mutate((m) => (m.title = e.target.value.trim() || 'Code changes'));
+$('storyTheme').onchange = (e) => mutate((m) => (m.theme = e.target.value));
+$('sceneDuration').onchange = (e) =>
+  mutate((m) => (m.scenes[selectedScene].seconds = +e.target.value));
+$('caption').onfocus = () => {
+  playing = false;
+  seekStory(playhead);
+};
+$('caption').onchange = (e) =>
+  mutate(
+    (m) =>
+      (m.scenes[selectedScene].caption = e.target.value.trim() || m.scenes[selectedScene].name),
+  );
+$('importStory').onclick = () => $('storyInput').click();
+$('storyInput').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    if (file.size > storyboardLimits.bytes) throw Error('Manifest exceeds 1 MB.');
+    const value = JSON.parse(await file.text());
+    const story = compileStory(value);
+    // Strip unknown fields on import so an export cannot accidentally carry hidden metadata.
+    const scenes = story.scenes.map(({ name, before, after, caption, seconds }) => ({
+      name,
+      before,
+      after,
+      caption,
+      seconds,
+    }));
+    showBoard({ title: story.title, theme: story.theme, format: 'hunkflip/story-v1', scenes });
+  } catch (e) {
+    boardInfo(e instanceof SyntaxError ? 'Invalid JSON.' : e.message);
+  }
+};
+const sendStory = (body, ext, mime) =>
+  download(new Blob([body], { type: mime }), 'hunkflip-story.' + ext);
+$('storyJSON').onclick = () =>
+  sendStory(JSON.stringify(model, null, 2), 'json', 'application/json');
+$('storySVG').onclick = () => sendStory(renderStory(movie), 'svg', 'image/svg+xml');
+$('storyHTML').onclick = () => sendStory(storyHTML(movie), 'html', 'text/html');
+$('cancelGIF').onclick = () => exportTask?.abort();
+$('storyGIF').onclick = async () => {
+  if (exportTask || !movie) return;
+  playing = false;
+  seekStory(playhead);
+  const controller = new AbortController();
+  exportTask = controller;
+  $('cancelGIF').hidden = false;
+  const disabled = [...$('board').querySelectorAll('input,select,button')].filter(
+    (b) => b.id !== 'cancelGIF' && !b.closest('form') && !b.disabled,
+  );
+  for (const b of disabled) b.disabled = true;
+  try {
+    const data = await storyGif(movie, raster, {
+      signal: controller.signal,
+      notify: (frame, count) => boardInfo(say('Encoding · ', '编码中 · ') + frame + ' / ' + count),
+    });
+    controller.signal.throwIfAborted();
+    sendStory(data, 'gif', 'image/gif');
+    boardInfo('GIF · ' + Math.ceil(data.length / 1024) + ' KB');
+  } catch (e) {
+    boardInfo(controller.signal.aborted ? say('Cancelled.', '已取消。') : e.message);
+  } finally {
+    exportTask = null;
+    $('cancelGIF').hidden = true;
+    for (const b of disabled) b.disabled = false;
+  }
+};
+
+    </script>
+  <script type="module">// Only the selected color scheme is remembered. Install commands are text.
+(() => {
+  const product = {"name":"hunkflip","version":"0.3.0","initial":"night","title":"Hunkflip","short":"Build an animated code change or storyboard","skill":"animate-diff","color":"#66872B","en":"Turn this patch into a short animated SVG and a reviewable storyboard.","zh":"把这段 Git 改动做成可放进 README 的动画和分镜。","shot":"studio.png","runtime":["core.js","gif.js","story.js"],"actions":[["openBoard","Open storyboard","打开分镜"],["snips","Edit two snippets","编辑两个片段"],["diff","Paste a unified diff","粘贴 Git 补丁"],["play","Play or pause animation","播放或暂停"],["gif","Export animated GIF","导出 GIF"],["svg","Export SVG","导出 SVG"],["png","Save current frame","保存当前帧"]]};
+  const { name, version, initial, title, skill } = product;
+  const by = (id) => document.getElementById(id);
+  const cn = () => document.documentElement.lang.startsWith('zh');
+  const say = (en, zh) => (cn() ? zh : en);
+  const make = (tag, txt, cls) => {
+    const el = document.createElement(tag);
+    if (txt != null) el.textContent = txt;
+    if (cls) el.className = cls;
+    return el;
+  };
+  const github = 'https://github.com/HuaFlower2004/' + name;
+  const packageKey = name + '@odk-' + name;
+  const url = new URL(location.href);
+  const query = url.searchParams;
+  let host = 'codex';
+  const appearance = by('odk-theme');
+  const key = 'opendevkit.appearance.' + name;
+  const valid = (theme) => theme === 'night' || theme === 'day';
+  function setTheme(theme, persist) {
+    if (!valid(theme)) return;
+    document.body.classList.add('odk-repaint');
+    document.body.dataset.theme = theme;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => document.body.classList.remove('odk-repaint')),
+    );
+    if (persist)
+      try {
+        localStorage.setItem(key, theme);
+      } catch {}
+    const night = theme === 'night';
+    const label = night
+      ? say('Switch to light mode', '切换浅色外观')
+      : say('Switch to dark mode', '切换深色外观');
+    appearance.setAttribute('aria-label', label);
+    appearance.title = label;
+    appearance.innerHTML = night
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5m11-11L19 5"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg>';
+  }
+  function toggle() {
+    setTheme(document.body.dataset.theme === 'night' ? 'day' : 'night', true);
+  }
+  let saved = initial;
+  try {
+    saved = localStorage.getItem(key) || initial;
+  } catch {}
+  setTheme(valid(query.get('theme')) ? query.get('theme') : saved, false);
+  appearance.onclick = toggle;
+  if (/Mac|iPhone|iPad/.test(navigator.platform))
+    by('odk-find').querySelector('kbd').textContent = '⌘ K';
+  function localize() {
+    by('odk-install').querySelector('span').textContent = say('Install plugin', '安装插件');
+    by('odk-install').setAttribute('aria-label', say('Install plugin', '安装插件'));
+    by('odk-install').title = say('Install plugin', '安装插件');
+    by('odk-find').title = say('Find a command', '搜索操作');
+    by('odk-find').setAttribute('aria-label', by('odk-find').title);
+    setTheme(document.body.dataset.theme, false);
+  }
+  new MutationObserver(localize).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['lang'],
+  });
+  localize();
+  const createDialog = (id) => {
+    const d = make('dialog', null, 'odk-dialog');
+    d.id = id;
+    document.body.append(d);
+    d.addEventListener('click', (e) => {
+      if (e.target === d) {
+        const b = d.getBoundingClientRect();
+        if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+          d.close();
+      }
+    });
+    return d;
+  };
+  const guide = createDialog('odk-guide'),
+    palette = createDialog('odk-palette');
+  function button(label, fn, cls) {
+    const b = make('button', label, cls);
+    b.type = 'button';
+    b.onclick = fn;
+    return b;
+  }
+  function link(label, path) {
+    const a = make('a', label + ' ↗');
+    a.href = path;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    return a;
+  }
+  function heading(d, label) {
+    const h = make('h2', label);
+    h.id = d.id + '-title';
+    d.setAttribute('aria-labelledby', h.id);
+    const row = make('div', null, 'odk-title'),
+      x = button('×', () => d.close(), 'odk-close');
+    x.setAttribute('aria-label', say('Close', '关闭'));
+    row.append(h, x);
+    return row;
+  }
+  function command(label, content) {
+    const item = make('div', null, 'odk-command'),
+      row = make('div', null, 'odk-code');
+    const code = make('code', content);
+    const copy = button(
+      say('Copy', '复制'),
+      async () => {
+        try {
+          await navigator.clipboard.writeText(content);
+          copy.textContent = say('Copied', '已复制');
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          getSelection().removeAllRanges();
+          getSelection().addRange(range);
+          copy.textContent = say('Selected', '已选中');
+        }
+        setTimeout(() => (copy.textContent = say('Copy', '复制')), 2200);
+      },
+      'odk-copy',
+    );
+    copy.setAttribute('aria-label', say('Copy ', '复制') + label);
+    row.append(code, copy);
+    item.append(make('b', label), row);
+    return item;
+  }
+  function showCommands() {
+    const codex = host === 'codex',
+      target = by('odk-steps');
+    const first = (codex ? 'codex' : 'claude') + ' plugin marketplace add ' + github + '.git';
+    const second = (codex ? 'codex plugin add ' : 'claude plugin install ') + packageKey;
+    const example =
+      (codex ? '$' : '/') + name + ':' + skill + ' ' + (cn() ? product.zh : product.en);
+    target.replaceChildren(
+      command(say('1   Add the project marketplace', '1   添加项目市场'), first),
+      command(say('2   Install this plugin', '2   安装插件'), second),
+      command(say('3   Open a new chat and try', '3   打开新会话试用'), example),
+    );
+    const extra = make('details');
+    extra.append(
+      make('summary', say('Check or remove the plugin', '验证或卸载插件')),
+      command(
+        say('Verify', '检查'),
+        codex
+          ? 'codex plugin list --marketplace odk-' + name
+          : 'claude plugin details ' + packageKey,
+      ),
+      command(
+        say('Remove', '卸载'),
+        (codex ? 'codex plugin remove ' : 'claude plugin uninstall ') + packageKey,
+      ),
+    );
+    target.append(extra);
+    for (const b of guide.querySelectorAll('[data-host]'))
+      b.setAttribute('aria-pressed', b.dataset.host === host);
+  }
+  function install(mode = 'codex') {
+    host = mode === 'claude' ? 'claude' : 'codex';
+    const mark = by('odk-install').closest('header').querySelector('.odk-icon').cloneNode(true);
+    const label = make('div', null, 'odk-name');
+    label.append(mark, make('strong', title), make('span', 'v' + version));
+    const intro = make(
+      'p',
+      say(
+        'Choose your client. Run the first two commands in a terminal with Node.js 20+ and Git.',
+        '选择客户端，在装有 Node.js 20+ 和 Git 的终端中依次运行前两条命令。',
+      ),
+    );
+    const selector = make('div', null, 'odk-hosts');
+    for (const [id, title] of [
+      ['codex', 'Codex'],
+      ['claude', 'Claude Code'],
+    ]) {
+      const b = button(title, () => {
+        host = id;
+        showCommands();
+      });
+      b.dataset.host = id;
+      selector.append(b);
+    }
+    const body = make('div');
+    body.id = 'odk-steps';
+    const note = make(
+      'p',
+      say(
+        'Independent GitHub marketplace. The host can start a local, read-only MCP process. No automatic hooks. Review the source before installing.',
+        '独立 GitHub 插件市场。客户端可启动本机只读 MCP 服务，不会安装自动钩子。安装前请核对源码。',
+      ),
+      'odk-note',
+    );
+    const links = make('div', null, 'odk-links');
+    links.append(
+      link('GitHub', github),
+      link(
+        say('Offline plugin ZIP', '离线插件包'),
+        github + '/releases/download/v' + version + '/' + name + '-plugin-' + version + '.zip',
+      ),
+      link(say('Privacy', '隐私说明'), github + '/blob/main/PRIVACY.md'),
+    );
+    guide.replaceChildren(
+      heading(guide, say('Install plugin', '安装插件')),
+      label,
+      intro,
+      selector,
+      body,
+      note,
+      links,
+    );
+    showCommands();
+    guide.showModal();
+    guide.scrollTop = 0;
+    guide.querySelector('[data-host="' + host + '"]').focus({ preventScroll: true });
+  }
+  by('odk-install').onclick = () => install();
+  let index = 0;
+  function menu() {
+    if (document.querySelector('dialog[open]')) return;
+    const input = make('input');
+    input.type = 'search';
+    input.id = 'odk-search';
+    input.placeholder = say('Search commands…', '搜索操作…');
+    input.setAttribute('aria-label', input.placeholder);
+    const list = make('div', null, 'odk-list');
+    const choices = [
+      ...product.actions
+        .filter(([id]) => {
+          const b = by(id);
+          return b && !b.disabled && b.getClientRects().length;
+        })
+        .map(([id, en, zh]) => [say(en, zh), () => by(id).click()]),
+      [say('Install in Codex', '安装到 Codex'), () => install('codex')],
+      [say('Install in Claude Code', '安装到 Claude Code'), () => install('claude')],
+      [say('Toggle light or dark mode', '切换深浅外观'), toggle],
+      [say('Switch to Chinese', '切换成英文'), () => by('lang').click()],
+    ];
+    function choose(i) {
+      if (!list.children.length) return;
+      index = (i + list.children.length) % list.children.length;
+      [...list.children].forEach((b, k) => b.classList.toggle('odk-selected', k === index));
+      list.children[index].scrollIntoView({ block: 'nearest' });
+    }
+    function refresh() {
+      list.replaceChildren();
+      for (const [label, fn] of choices.filter(([label]) =>
+        label.toLowerCase().includes(input.value.toLowerCase().trim()),
+      )) {
+        const b = button(label, () => {
+          palette.close();
+          fn();
+        });
+        b.append(make('span', '↵'));
+        list.append(b);
+      }
+      choose(0);
+    }
+    input.oninput = refresh;
+    input.onkeydown = (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        choose(index + (e.key === 'ArrowDown' ? 1 : -1));
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        list.children[index]?.click();
+      }
+    };
+    palette.replaceChildren(heading(palette, say('Quick actions', '快捷操作')), input, list);
+    palette.showModal();
+    refresh();
+    input.focus();
+  }
+  by('odk-find').onclick = menu;
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.altKey) {
+      event.preventDefault();
+      if (palette.open) palette.close();
+      else menu();
+    }
+  });
+  if (['claude', 'codex'].includes(query.get('install'))) install(query.get('install'));
+})();
+</script></body>
+</html>

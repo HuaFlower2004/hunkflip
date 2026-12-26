@@ -1,0 +1,51 @@
+{
+  "title": "Hunkflip",
+  "short": "Build an animated code change or storyboard",
+  "skill": "animate-diff",
+  "color": "#66872B",
+  "en": "Turn this patch into a short animated SVG and a reviewable storyboard.",
+  "zh": "把这段 Git 改动做成可放进 README 的动画和分镜。",
+  "shot": "studio.png",
+  "runtime": [
+    "core.js",
+    "gif.js",
+    "story.js"
+  ],
+  "actions": [
+    [
+      "openBoard",
+      "Open storyboard",
+      "打开分镜"
+    ],
+    [
+      "snips",
+      "Edit two snippets",
+      "编辑两个片段"
+    ],
+    [
+      "diff",
+      "Paste a unified diff",
+      "粘贴 Git 补丁"
+    ],
+    [
+      "play",
+      "Play or pause animation",
+      "播放或暂停"
+    ],
+    [
+      "gif",
+      "Export animated GIF",
+      "导出 GIF"
+    ],
+    [
+      "svg",
+      "Export SVG",
+      "导出 SVG"
+    ],
+    [
+      "png",
+      "Save current frame",
+      "保存当前帧"
+    ]
+  ]
+}

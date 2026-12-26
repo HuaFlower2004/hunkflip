@@ -74,7 +74,10 @@
               <span data-zh="互换">Swap</span>
             </button>
           </div>
-          <textarea id="before" spellcheck="false" wrap="off"></textarea>
+          <div class="codeArea">
+            <div class="gutter" id="beforeLines" aria-hidden="true"></div>
+            <textarea id="before" spellcheck="false" wrap="off"></textarea>
+          </div>
           <div class="edit">
             <label for="after">
               <b>+</b>
@@ -82,7 +85,10 @@
             </label>
             <button class="small" id="clear" data-zh="清空">Clear</button>
           </div>
-          <textarea id="after" spellcheck="false" wrap="off"></textarea>
+          <div class="codeArea">
+            <div class="gutter" id="afterLines" aria-hidden="true"></div>
+            <textarea id="after" spellcheck="false" wrap="off"></textarea>
+          </div>
         </div>
         <div id="patch" hidden>
           <div class="edit">
@@ -142,6 +148,11 @@
             <option value="7">7 s</option>
             <option value="10">10 s</option>
           </select>
+        </div>
+        <div class="jumpCuts" role="group" aria-label="Jump to a phase">
+          <button data-phase="0.10" data-zh="修改前">Before</button>
+          <button data-phase="0.315" data-zh="过渡">Transition</button>
+          <button data-phase="0.60" data-zh="修改后">After</button>
         </div>
         <div class="actions">
           <div id="palette" role="group" aria-label="Theme"></div>

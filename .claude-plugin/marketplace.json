@@ -1,0 +1,17 @@
+{
+  "name": "odk-hunkflip",
+  "owner": {
+    "name": "HuaFlower2004"
+  },
+  "metadata": {
+    "description": "Turn a Git hunk or two snippets into an animated SVG. Offline GIF and PNG studio included."
+  },
+  "plugins": [
+    {
+      "name": "hunkflip",
+      "source": "./plugins/hunkflip",
+      "description": "Turn a Git hunk or two snippets into an animated SVG. Offline GIF and PNG studio included.",
+      "category": "development"
+    }
+  ]
+}

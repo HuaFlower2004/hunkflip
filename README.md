@@ -4,7 +4,40 @@
 
 **[Live demo](https://huaflower2004.github.io/hunkflip/)** · [Download](https://github.com/HuaFlower2004/hunkflip/releases/latest) · [简体中文](README.zh-CN.md) · [Example patch](examples/change.diff) · [Animated SVG](examples/change.svg) · [Studio screenshot](docs/studio.png)
 
+**[Install for Codex](https://huaflower2004.github.io/hunkflip/?lang=en&install=codex)** · **[Install for Claude Code](https://huaflower2004.github.io/hunkflip/?lang=en&install=claude)** · [Plugin ZIP](https://github.com/HuaFlower2004/hunkflip/releases/download/v0.3.0/hunkflip-plugin-0.3.0.zip) · [Privacy](PRIVACY.md)
+
 ![Storyboard playback and chapter editing](docs/tour.gif)
+
+### Use with a coding assistant
+
+This repository is an independent marketplace for one plugin. Use a plugin-enabled client with Git and Node.js 20+ on PATH. Review the source, then run only the two commands for your client. The host may start the bundled read-only MCP process. No extra npm install is needed.
+
+#### Codex CLI
+
+```sh
+codex plugin marketplace add https://github.com/HuaFlower2004/hunkflip.git
+codex plugin add hunkflip@odk-hunkflip
+```
+
+#### Claude Code
+
+```sh
+claude plugin marketplace add https://github.com/HuaFlower2004/hunkflip.git
+claude plugin install hunkflip@odk-hunkflip
+```
+
+Start a new chat and try the matching command.
+
+```text
+Codex   $hunkflip:animate-diff Turn this patch into a short animated SVG and a reviewable storyboard.
+Claude  /hunkflip:animate-diff Turn this patch into a short animated SVG and a reviewable storyboard.
+```
+
+Plan animations and inspect a unified patch. Generating an SVG string includes source code. Use the bundled CLI when writing an animation to a file. Available tools include `inspect_patch` · `plan_animation`.
+
+[Setup, offline install and removal](PLUGIN.md) · [Release notes](CHANGELOG.md)
+
+Press `Ctrl+K` or `⌘K` for quick actions. Use synchronized line numbers and jump straight to Before, Transition or After on the preview timeline. Light and dark themes are available. The host may send tool arguments and replies to its service. Remove sensitive data first.
 
 ## Make a multi-file storyboard
 

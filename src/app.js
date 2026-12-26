@@ -42,6 +42,17 @@ function controls() {
   $('playIcon').setAttribute('d', running ? 'M4 3h4v14H4zM12 3h4v14h-4z' : 'M5 2v16l13-8z');
 }
 function showFrame() {
+  const focus = phase(time);
+  for (const b of document.querySelectorAll('.jumpCuts button')) {
+    const active =
+      +b.dataset.phase === 0.1
+        ? focus === 0
+        : +b.dataset.phase === 0.6
+          ? focus === 1
+          : focus !== 0 && focus !== 1;
+    if (b.getAttribute('aria-pressed') !== String(active))
+      b.setAttribute('aria-pressed', String(active));
+  }
   $('seek').value = time * 1000;
   $('seek').style.setProperty('--p', time * 100 + '%');
   $('position').textContent = (time * length()).toFixed(1) + 's';
@@ -60,6 +71,19 @@ function tick(stamp) {
   requestAnimationFrame(tick);
 }
 function preview() {
+  for (const key of ['before', 'after']) {
+    const input = $(key),
+      gutter = $(key + 'Lines');
+    const count = Math.min(500, input.value.split('\n', 501).length);
+    if (gutter.dataset.count !== String(count)) {
+      gutter.textContent = Array.from({ length: count }, (_, i) => String(i + 1)).join('\n');
+      gutter.dataset.count = count;
+    }
+    input.onscroll = () => {
+      gutter.scrollTop = input.scrollTop;
+    };
+    gutter.scrollTop = input.scrollTop;
+  }
   anims = [];
   if (!busy) info('');
   try {
@@ -254,6 +278,14 @@ async function save(kind) {
   }
 }
 for (const kind of trio) $(kind).onclick = () => save(kind);
+for (const b of document.querySelectorAll('.jumpCuts button'))
+  b.onclick = () => {
+    if (!current) return;
+    running = false;
+    time = +b.dataset.phase;
+    controls();
+    showFrame();
+  };
 $('unified').value =
   '--- a/hello.py\n+++ b/hello.py\n@@ -1,2 +1,2 @@\n def hello(name):\n-    print(name)\n+    print(f"Hello, {name}!")';
 fill(snippets[0]);

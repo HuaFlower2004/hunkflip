@@ -1,0 +1,5 @@
+interface:
+  display_name: "Hunkflip"
+  short_description: "Build an animated code change or storyboard"
+  brand_color: "#66872B"
+  default_prompt: "Use $animate-diff to turn this patch into a short animated SVG and a reviewable storyboard."

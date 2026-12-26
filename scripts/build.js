@@ -1,3 +1,4 @@
+import { decorate } from '../src/decorate.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { plan, render, snippets } from '../src/core.js';
@@ -17,7 +18,7 @@ const code = ['core', 'gif', 'story', 'app', 'board']
 const html = read('src/page.html')
   .replace('/* css */', () => read('src/style.css'))
   .replace('/* js */', () => code.replace(/<\/script/gi, '<\\/script'));
-writeFileSync('docs/index.html', html);
+writeFileSync('docs/index.html', decorate(html));
 writeFileSync('examples/change.svg', render(plan(snippets[0])) + '\n');
 const story = compose(snippets, { title: 'Three small refactors' });
 story.scenes[0].caption = 'Start independent requests together';

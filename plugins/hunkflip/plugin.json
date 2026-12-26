@@ -1,0 +1,47 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hunkflip",
+  "version": "0.3.0",
+  "description": "Turn a Git hunk or two snippets into an animated SVG. Offline GIF and PNG studio included.",
+  "author": {
+    "name": "HuaFlower2004",
+    "url": "https://github.com/HuaFlower2004"
+  },
+  "homepage": "https://huaflower2004.github.io/hunkflip/",
+  "repository": "https://github.com/HuaFlower2004/hunkflip",
+  "license": "MIT",
+  "keywords": [
+    "git",
+    "diff",
+    "svg",
+    "animation",
+    "readme",
+    "gif"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Hunkflip",
+        "shortDescription": "Build an animated code change or storyboard",
+        "longDescription": "Turn a Git hunk or two snippets into an animated SVG. Offline GIF and PNG studio included.",
+        "developerName": "HuaFlower2004",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://huaflower2004.github.io/hunkflip/",
+        "privacyPolicyURL": "https://github.com/HuaFlower2004/hunkflip/blob/main/PRIVACY.md",
+        "defaultPrompt": [
+          "Turn this patch into a short animated SVG and a reviewable storyboard.",
+          "把这段 Git 改动做成可放进 README 的动画和分镜。"
+        ],
+        "brandColor": "#66872B",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png",
+        "screenshots": [
+          "./docs/studio.png"
+        ]
+      }
+    }
+  }
+}

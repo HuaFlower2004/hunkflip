@@ -1,5 +1,15 @@
 # Hunkflip release notes
 
+## 0.3.0
+
+Install the plugin from this repository in Codex or Claude Code. The package includes a dedicated skill, 2 read-only local MCP tools and a CLI fallback. [Installation guide](PLUGIN.md)
+
+Use synchronized line numbers and jump straight to Before, Transition or After on the preview timeline. Switch color schemes, search commands with Ctrl+K or ⌘K, and copy the installation steps from the interface.
+
+### 中文更新
+
+新增双客户端独立插件市场、只读 MCP 工具、安装面板、深浅主题和快捷操作。代码编辑器增加同步行号，时间轴可直接跳到修改前、过渡或修改后。
+
 ## 0.2.0
 
 Build a multi-file story from a single patch. Reorder up to 24 chapters, adjust captions and timing, and export an editable manifest, standalone SVG, GIF or a keyboard-controlled HTML player.

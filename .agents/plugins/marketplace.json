@@ -1,0 +1,20 @@
+{
+  "name": "odk-hunkflip",
+  "interface": {
+    "displayName": "Hunkflip · OpenDevKit"
+  },
+  "plugins": [
+    {
+      "name": "hunkflip",
+      "source": {
+        "source": "local",
+        "path": "./plugins/hunkflip"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

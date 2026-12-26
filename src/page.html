@@ -47,6 +47,10 @@
         <i></i>
         <span data-zh="仅在本机处理">Local only</span>
       </span>
+      <button id="openBoard">
+        <span data-zh="分镜">Storyboard</span>
+        <span id="totalScenes"></span>
+      </button>
       <button id="cli">
         <svg><use href="#terminal" /></svg>
         CLI
@@ -158,6 +162,61 @@
         <div id="notice" role="status"></div>
       </section>
     </main>
+    <dialog id="board">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 data-zh="多章节动画">Storyboard</h2>
+      <p id="boardInfo" role="status"></p>
+      <div class="boardTools">
+        <button id="addCurrent" data-zh="加入当前片段">Add current</button>
+        <button id="addHunks" data-zh="加入全部片段">Add all hunks</button>
+        <button id="addExample" data-zh="示例分镜">Try example</button>
+        <button id="importStory" data-zh="导入 JSON">Import JSON</button>
+        <input type="file" id="storyInput" hidden />
+      </div>
+      <div id="boardContent">
+        <div class="boardLayout">
+          <div class="boardLeft">
+            <input
+              id="storyTitle"
+              maxlength="100"
+              placeholder="Story title"
+              aria-label="Story title"
+            />
+            <div id="chapters"></div>
+          </div>
+          <div id="boardRight">
+            <div id="boardScreen"></div>
+            <div class="boardTools">
+              <button id="storyPlay" aria-label="Play or pause">▶</button>
+              <input
+                id="storyTime"
+                type="range"
+                min="0"
+                value="0"
+                step=".01"
+                aria-label="Story time"
+              />
+              <span id="elapsed"></span>
+            </div>
+            <div class="boardTools">
+              <input id="caption" maxlength="90" aria-label="Caption" />
+              <select id="sceneDuration" aria-label="Scene duration"></select>
+              <select id="storyTheme" aria-label="Theme"></select>
+            </div>
+          </div>
+        </div>
+        <div class="boardTools">
+          <span class="spacer" data-zh="导出包含前后两版代码，分享前请检查。">
+            Both versions are included. Review the export before sharing.
+          </span>
+          <button id="storyJSON">JSON</button>
+          <button id="storySVG">SVG</button>
+          <button id="storyHTML" data-zh="HTML 播放器">HTML player</button>
+          <button id="storyGIF" class="primary">GIF</button>
+          <button id="cancelGIF" data-zh="取消" hidden>Cancel</button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="usage">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2>Hunkflip CLI</h2>

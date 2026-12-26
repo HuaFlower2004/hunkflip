@@ -4,7 +4,25 @@
 
 **[Live demo](https://huaflower2004.github.io/hunkflip/)** · [Download](https://github.com/HuaFlower2004/hunkflip/releases/latest) · [简体中文](README.zh-CN.md) · [Example patch](examples/change.diff) · [Animated SVG](examples/change.svg) · [Studio screenshot](docs/studio.png)
 
-![Two serial awaits become a single Promise.all call](docs/demo.gif)
+![Storyboard playback and chapter editing](docs/tour.gif)
+
+## Make a multi-file storyboard
+
+Open **Storyboard** in the studio. Add the current snippets or every hunk of a patch. Reorder scenes, write captions, adjust duration, then save a manifest to reopen later. Choose **HTML player** for a keyboard-operable player with a printable before/after transcript. SVG loops without JavaScript. GIF export can be cancelled.
+
+```sh
+node cli.js --patch examples/change.diff --all --title "Two edits" -o story.html
+node cli.js --commit HEAD --all --rows 18 -o chapters.json
+node cli.js --story examples/story.json --theme cove -o sequence.svg
+```
+
+[Three-scene example](examples/story.svg) · [Editable manifest](examples/story.json)
+
+The storyboard paginates long hunks at aligned edit runs while keeping line order on each side. A single very wide line still needs manual editing. Each board allows 1–24 scenes and up to 16,000 animation tracks. `--rows` accepts 3–26. Durations are integer seconds between 2 and 12. Colors use one theme across the sequence. The GIF writer keeps a previous indexed frame, palette samples and compressed output instead of retaining a full stack of raw frames.
+
+Treat JSON, HTML, SVG and GIF as source disclosures. JSON and HTML can contain the complete selected snippets. The animation has no secret scanner. Review every chapter before sharing. No draft is uploaded or saved automatically.
+
+**For integrators** — [Typed API example](scripts/api-example.mts) · [Release notes](CHANGELOG.md). Core tests use `npm test`. In a source checkout, run `npm ci --ignore-scripts` to install pinned development tools. Run `npm run test:types` and `npm run test:browser` to check the public types and offline UI. Browser tests require Chrome.
 
 ## Try it in 30 seconds
 

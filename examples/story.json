@@ -1,0 +1,40 @@
+{
+  "format": "hunkflip/story-v1",
+  "title": "Three small refactors",
+  "theme": "iris",
+  "scenes": [
+    {
+      "name": "profile.ts",
+      "from": 1,
+      "to": 1,
+      "before": "async function profile(id: string) {\n  const user = await getUser(id)\n  const posts = await getPosts(id)\n\n  return { user, posts }\n}",
+      "after": "async function profile(id: string) {\n  const [user, posts] = await Promise.all([\n    getUser(id),\n    getPosts(id),\n  ])\n\n  return { user, posts }\n}",
+      "oldCount": 6,
+      "newCount": 8,
+      "seconds": 4,
+      "caption": "Start independent requests together"
+    },
+    {
+      "name": "scores.py",
+      "from": 1,
+      "to": 1,
+      "before": "def winners(scores):\n    result = []\n    for name, score in scores.items():\n        if score >= 90:\n            result.append(name)\n    return result",
+      "after": "def winners(scores):\n    return [\n        name\n        for name, score in scores.items()\n        if score >= 90\n    ]",
+      "oldCount": 6,
+      "newCount": 6,
+      "seconds": 4,
+      "caption": "Build the list in one expression"
+    },
+    {
+      "name": "menu.css",
+      "from": 1,
+      "to": 1,
+      "before": ".menu {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 16px;\n}",
+      "after": ".menu {\n  display: grid;\n  place-items: center;\n  gap: 1rem;\n}",
+      "oldCount": 6,
+      "newCount": 5,
+      "seconds": 4,
+      "caption": "Center grid items with one property"
+    }
+  ]
+}

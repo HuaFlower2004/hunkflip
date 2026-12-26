@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { plan, render, parsePatch, snippets } from './src/core.js';
+import { compose, compileStory, renderStory, storyHTML } from './src/story.js';
 
 const usage = `Hunkflip · animate a change as a standalone SVG
 
@@ -13,6 +14,9 @@ const usage = `Hunkflip · animate a change as a standalone SVG
   hunkflip --staged -o staged.svg
   hunkflip --commit HEAD --list
   hunkflip --commit HEAD --context 2 --hunk 1 -o commit.svg
+  hunkflip --patch change.diff --all --title "Refactor" -o review.html
+  hunkflip --commit HEAD --all --rows 18 -o chapters.json
+  hunkflip --story chapters.json -o sequence.svg
 
   --theme iris|cove|ember|ink  --seconds 2..12  --name label
   --hunk 1  --list  --out/-o file.svg (default: stdout)
@@ -20,24 +24,41 @@ const usage = `Hunkflip · animate a change as a standalone SVG
 
 function main() {
   const options = Object.fromEntries(
-    ['patch', 'commit', 'context', 'name', 'theme', 'hunk', 'seconds'].map((k) => [
-      k,
-      { type: 'string' },
-    ]),
+    [
+      'patch',
+      'commit',
+      'context',
+      'name',
+      'theme',
+      'hunk',
+      'seconds',
+      'story',
+      'title',
+      'rows',
+    ].map((k) => [k, { type: 'string' }]),
   );
-  for (const key of ['demo', 'staged', 'list', 'help']) options[key] = { type: 'boolean' };
+  for (const key of ['demo', 'staged', 'list', 'help', 'all']) options[key] = { type: 'boolean' };
   options.out = { type: 'string', short: 'o' };
   const { values: v, positionals: files } = parseArgs({ options, allowPositionals: true });
   if (v.help || !process.argv.slice(2).length) return console.log(usage);
   if (
-    [v.demo, v.staged, v.patch !== undefined, v.commit !== undefined, files.length > 0].filter(
-      Boolean,
-    ).length !== 1
+    [
+      v.demo,
+      v.staged,
+      v.patch !== undefined,
+      v.commit !== undefined,
+      v.story !== undefined,
+      files.length > 0,
+    ].filter(Boolean).length !== 1
   )
     throw Error('Choose one input mode. See --help.');
   const read = (path) => readFileSync(path === '-' ? 0 : path, 'utf8');
-  let hunks;
-  if (v.demo) hunks = snippets;
+  let hunks, manifest;
+  if (v.story !== undefined) {
+    manifest = JSON.parse(read(v.story).replace(/^\uFEFF/, ''));
+    compileStory(manifest);
+    hunks = manifest.scenes;
+  } else if (v.demo) hunks = snippets;
   else if (v.staged || v.commit !== undefined || v.patch !== undefined) {
     const context = Number(v.context ?? 3);
     if (!Number.isInteger(context) || context < 0 || context > 12)
@@ -62,7 +83,7 @@ function main() {
       const hash = git('rev-parse', '--verify', '--end-of-options', v.commit + '^{commit}').trim();
       text = git('diff-tree', '--root', '--no-commit-id', '-r', '-p', ...flags, hash, '--');
     } else text = read(v.patch);
-    hunks = parsePatch(text);
+    hunks = parsePatch(text, { recordOps: v.all });
   } else {
     if (files.length !== 2) throw Error('Supply two paths: before and after.');
     hunks = [
@@ -73,6 +94,35 @@ function main() {
     return hunks.forEach((h, i) =>
       console.log(i + 1, JSON.stringify(h.name), h.to == null ? '' : '+' + h.to),
     );
+  if (v.all || manifest) {
+    if (v.hunk || v.name)
+      throw Error('Use --title for storyboards. --hunk selects just one scene.');
+    if (!manifest)
+      manifest = compose(hunks, {
+        title: v.title,
+        theme: v.theme,
+        seconds: Number(v.seconds ?? 4),
+        rows: Number(v.rows ?? 18),
+      });
+    else {
+      if (v.title) manifest.title = v.title;
+      if (v.theme) manifest.theme = v.theme;
+      if (v.seconds !== undefined)
+        for (const scene of manifest.scenes) scene.seconds = Number(v.seconds);
+    }
+    const story = compileStory(manifest);
+    if (!v.out || v.out === '-') return console.log(renderStory(story));
+    const result = /\.svg$/i.test(v.out)
+      ? renderStory(story)
+      : /\.html?$/i.test(v.out)
+        ? storyHTML(story)
+        : /\.json$/i.test(v.out)
+          ? JSON.stringify(manifest, null, 2)
+          : null;
+    if (!result) throw Error('Use .svg, .html or .json for storyboard output.');
+    writeFileSync(v.out, result + '\n');
+    return;
+  }
   const index = Number(v.hunk ?? 1);
   if (!Number.isInteger(index) || !hunks[index - 1]) throw Error('No such hunk. Use --list.');
   if (hunks.length > 1 && !v.hunk && !v.demo)

@@ -71,7 +71,7 @@ function filename(s) {
 }
 
 // Hunk counts keep lines like "+++ counter" inside the code, not the header.
-export function parsePatch(text) {
+export function parsePatch(text, { recordOps = false } = {}) {
   if (text.length > 4_000_000) throw Error('Patch too large. Select one file first.');
   const result = [];
   let old = '',
@@ -84,6 +84,7 @@ export function parsePatch(text) {
     if (part) {
       const sigil = line[0];
       if (![' ', '+', '-'].includes(sigil)) throw Error('Incomplete hunk. Keep context spaces.');
+      if (recordOps) part.ops.push(line);
       if (sigil !== '+') {
         part.before.push(line.slice(1));
         left--;
@@ -113,6 +114,7 @@ export function parsePatch(text) {
           to: +m[3],
           before: [],
           after: [],
+          ...(recordOps ? { ops: [] } : {}),
         };
     }
   }
@@ -121,7 +123,7 @@ export function parsePatch(text) {
   return result;
 }
 
-function xml(value) {
+export function xml(value) {
   return String(value)
     .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '\ufffd')
     .replaceAll('&', '&amp;')
@@ -252,7 +254,7 @@ export function phase(time) {
   return x * x * (3 - 2 * x);
 }
 const round = (x) => Number(x.toFixed(2));
-export function render(p, { theme = 'iris', seconds = 5, time } = {}) {
+export function render(p, { theme = 'iris', seconds = 5, time, timing } = {}) {
   if (!Object.hasOwn(themes, theme)) throw Error('Unknown theme.');
   if (!(seconds >= 2 && seconds <= 12)) throw Error('Duration must be 2–12 seconds.');
   const [a, b, c, bg, bar] = themes[theme];
@@ -263,7 +265,25 @@ export function render(p, { theme = 'iris', seconds = 5, time } = {}) {
   const y = (r) => round(178 + (r + 1) * step * 1.84);
   const x = (col) => round(151 + step * col);
   const frames = [];
+  if (
+    timing &&
+    (!Number.isInteger(timing.index) ||
+      !Number.isFinite(timing.start) ||
+      !Number.isFinite(timing.total) ||
+      timing.start < 0 ||
+      timing.total < timing.start + seconds)
+  )
+    throw Error('Invalid scene timing.');
   function tween(id, prop, v, u) {
+    if (timing) {
+      const { index, start, total } = timing;
+      const key = 'hf' + index + id;
+      const at = (x) => Number((((start + x * seconds) * 100) / total).toFixed(6)) + '%';
+      frames.push(
+        `@keyframes ${key}{0%,${at(0.2)}{${prop}:${v}}${at(0.56)},100%{${prop}:${u}}}#hf${index} .${id}{animation:${key} ${total}s cubic-bezier(.33,0,.67,1) infinite}`,
+      );
+      return;
+    }
     frames.push(
       `@keyframes ${id}{0%,21%,99%,100%{${prop}:${v}}42%,78%{${prop}:${u}}}.${id}{animation:${id} ${Number(seconds)}s cubic-bezier(.33,0,.67,1) infinite}`,
     );
@@ -320,7 +340,7 @@ export function render(p, { theme = 'iris', seconds = 5, time } = {}) {
  <linearGradient id="glow" x1="1" x2=".1" y2=".8"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
  <clipPath id="panel"><rect x="64" y="68" width="1072" height="${h - 136}" rx="26"/></clipPath>
 </defs>
-${playing ? `<style>@media (prefers-reduced-motion:no-preference){${frames.join('')}}</style>` : ''}
+${playing ? `<style>@media ${timing?.interactive ? 'all' : '(prefers-reduced-motion:no-preference)'}{${frames.join('')}}</style>` : ''}
 <rect width="1200" height="${h}" fill="url(#sky)"/>
 <g fill="url(#glow)"><path d="M80 0H700L0 460V80Z"/><path d="M765 0H1010L0 580V445Z"/><path d="M1200 75V375L590 ${h}H190Z"/></g>
 <path d="M550 ${h}L1200 188V320L840 ${h}Z" fill="#fff" opacity=".14"/>

@@ -109,7 +109,7 @@ function patchInput() {
   $('hunks').replaceChildren();
   hunks = [];
   try {
-    hunks = parsePatch($('unified').value);
+    hunks = parsePatch($('unified').value, { recordOps: true });
     hunks.forEach((h, i) => $('hunks').add(new Option(i + 1 + '  ·  ' + h.name + '  +' + h.to, i)));
     useHunk();
   } catch (e) {

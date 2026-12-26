@@ -115,7 +115,28 @@ function compress(pixels) {
 export function encodeGif(width, height, frames) {
   if (!frames.length || frames.some((f) => f.rgba.length !== width * height * 4))
     throw Error('Invalid GIF frames.');
-  const palette = makePalette([frames[0].rgba, frames[Math.floor(frames.length / 2)].rgba]);
+  const gif = gifWriter(width, height, [
+    frames[0].rgba,
+    frames[Math.floor(frames.length / 2)].rgba,
+  ]);
+  for (const frame of frames) gif.push(frame.rgba, frame.delay);
+  return gif.finish();
+}
+
+export function gifWriter(width, height, samples) {
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width < 1 ||
+    height < 1 ||
+    width > 65535 ||
+    height > 65535 ||
+    width * height > 8_000_000 ||
+    !samples?.length ||
+    samples.some((s) => !s.length || s.length % 4 !== 0)
+  )
+    throw Error('Invalid GIF dimensions or palette samples.');
+  const palette = makePalette(samples);
   const bytes = [];
   const word = (n) => bytes.push(n & 255, n >> 8);
   const ascii = (str) => bytes.push(...new TextEncoder().encode(str));
@@ -125,8 +146,19 @@ export function encodeGif(width, height, frames) {
   bytes.push(247, 0, 0, ...palette.table, 33, 255, 11);
   ascii('NETSCAPE2.0');
   bytes.push(3, 1, 0, 0, 0);
-  let prev;
-  for (const { rgba, delay } of frames) {
+  let prev,
+    closed = false;
+  const chunks = [];
+  let size = 0;
+  function push(rgba, delay) {
+    if (
+      closed ||
+      rgba.length !== width * height * 4 ||
+      !Number.isInteger(delay) ||
+      delay < 1 ||
+      delay > 65535
+    )
+      throw Error('Invalid GIF frame.');
     const data = palette.index(rgba);
     let l = width,
       r = -1,
@@ -170,8 +202,27 @@ export function encodeGif(width, height, frames) {
       bytes.push(part.length, ...part);
     }
     bytes.push(0);
+    size += bytes.length;
+    if (size > 64_000_000) throw Error('GIF exceeds 64 MB. Select fewer scenes.');
+    chunks.push(Uint8Array.from(bytes));
+    bytes.length = 0;
   }
-  return new Uint8Array([...bytes, 59]);
+  return {
+    push,
+    finish() {
+      if (!prev || closed) throw Error('Empty or finalized GIF.');
+      closed = true;
+      const output = new Uint8Array(size + 1);
+      let at = 0;
+      for (const part of chunks) {
+        output.set(part, at);
+        at += part.length;
+      }
+      chunks.length = 0;
+      output[size] = 59;
+      return output;
+    },
+  };
 }
 
 export async function animateGif(seconds, capture, progress) {

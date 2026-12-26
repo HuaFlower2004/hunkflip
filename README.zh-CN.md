@@ -4,7 +4,25 @@
 
 **[中文演示](https://huaflower2004.github.io/hunkflip/?lang=zh)** · [下载](https://github.com/HuaFlower2004/hunkflip/releases/latest) · [English](README.md) · [示例补丁](examples/change.diff) · [SVG 动画](examples/change.svg) · [编辑器截图](docs/studio.png)
 
-![把两次串行请求改成 Promise.all 并发请求](docs/demo.gif)
+![三个片段的分镜演示](docs/tour.gif)
+
+## 把多文件改动做成分镜
+
+打开“分镜”，加入当前代码或补丁中的全部片段，调整顺序、字幕、每段时长和主题。保存 JSON 可继续编辑，选择 HTML 播放器可以用键盘跳转章节、打印前后源码对照。SVG 无脚本循环播放，GIF 导出途中可取消。
+
+```sh
+node cli.js --patch examples/change.diff --all --title "两处改动" -o story.html
+node cli.js --commit HEAD --all --rows 18 -o chapters.json
+node cli.js --story examples/story.json --theme cove -o sequence.svg
+```
+
+[三章节动画](examples/story.svg) · [可编辑分镜](examples/story.json)
+
+长片段会按编辑区块分页，保留两版代码各自的行序。单行过宽时仍需先手动调整。每份分镜支持 1–24 个章节，总计最多 16,000 条动画轨迹。`--rows` 可设 3–26；单段时长可设 2–12 整秒。GIF 编码只保留上一帧索引、取色样本和压缩输出，无需同时保存全部原始画面。
+
+JSON、HTML、SVG 和 GIF 都会暴露代码，JSON 和 HTML 可能包含完整片段。程序不会自动扫描密钥，分享前请逐章检查。草稿不会自动上传或保存。
+
+**开发者入口**　[TypeScript 用例](scripts/api-example.mts) · [版本说明](CHANGELOG.md)。在源码目录运行 `npm test` 验证核心功能。运行 `npm ci --ignore-scripts` 安装锁定的开发工具，再用 `npm run test:types` 和 `npm run test:browser` 检查类型与离线交互。后者需要 Chrome。
 
 ## 半分钟上手
 

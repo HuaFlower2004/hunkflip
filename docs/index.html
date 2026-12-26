@@ -1,0 +1,1481 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Hunkflip — Animate a code change</title>
+    <style>
+      * {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --accent: #c2f97b;
+  --border: #303036;
+  --muted: #a3a3ac;
+  --mono: Consolas, Menlo, monospace;
+}
+body {
+  margin: 0;
+  background: #121214;
+  color: #f3f3f6;
+  font:
+    14px 'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+header,
+main,
+.brand,
+.tabs,
+.edit,
+.bottom-row,
+.namebar,
+.actions,
+#palette,
+.privacy,
+.timeline,
+label,
+button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  height: 74px;
+  border-bottom: 1px solid var(--border);
+  padding: 0 3.2vw;
+}
+.brand {
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: -1px;
+  gap: 12px;
+}
+.brand svg {
+  color: var(--accent);
+  width: 33px;
+  height: 32px;
+  stroke: none;
+  fill: currentColor;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex-shrink: 0;
+}
+.spacer {
+  flex: 1;
+}
+.privacy {
+  font-size: 13px;
+  color: #b4b4be;
+  margin-right: 14px;
+  gap: 8px;
+}
+i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+button,
+select,
+input,
+textarea {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font: inherit;
+  color: inherit;
+  background: #1d1d20;
+  padding: 10px 14px;
+  min-width: 0;
+}
+button,
+select {
+  cursor: pointer;
+  font-weight: 550;
+  transition: background 0.15s;
+}
+button {
+  justify-content: center;
+  white-space: nowrap;
+  gap: 7px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button:not(:disabled):hover,
+select:hover {
+  background: #333338;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+header button {
+  height: 36px;
+  font-size: 13px;
+  background: transparent;
+}
+main {
+  align-items: stretch;
+  margin: auto;
+  width: min(100%, 1780px);
+  gap: 0;
+  min-height: calc(100vh - 74px);
+}
+.input {
+  width: clamp(365px, 34%, 550px);
+  background: #18181b;
+  border-right: 1px solid var(--border);
+  padding: 28px 2.2vw;
+  display: flex;
+  flex-direction: column;
+}
+.tabs {
+  padding: 4px;
+  gap: 4px;
+  border-radius: 11px;
+  background: #101012;
+  border: 1px solid #2d2d32;
+}
+.tabs button {
+  flex: 1;
+  height: 34px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+.tabs [aria-pressed='true'] {
+  color: white;
+  background: #303035;
+  box-shadow: 0 1px 3px #0003;
+}
+#snippets,
+#patch {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.edit {
+  justify-content: space-between;
+  margin: 20px 0 10px;
+  min-height: 26px;
+}
+label {
+  gap: 9px;
+  font-weight: 600;
+}
+b {
+  color: #f397ab;
+  font: 700 18px/18px var(--mono);
+}
+label[for='after'] b {
+  color: #96ecaf;
+}
+.small {
+  padding: 4px 6px;
+  color: var(--muted);
+  border: 0;
+  background: none;
+  font-size: 12px;
+}
+.small svg {
+  width: 14px;
+  height: 14px;
+}
+textarea {
+  resize: vertical;
+  font: 14px/1.65 var(--mono);
+  width: 100%;
+  color: #dedde4;
+  flex: 1;
+  height: 100%;
+  min-height: 176px;
+  tab-size: 4;
+  background: #101012;
+  border-color: #2a2a2f;
+  padding: 14px;
+  scrollbar-width: thin;
+}
+#unified {
+  min-height: 305px;
+}
+#hunks {
+  width: 100%;
+  font-family: var(--mono);
+}
+.bottom-row {
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.bottom-row label {
+  font-weight: 400;
+}
+.bottom-row select {
+  margin-left: auto;
+  color: white;
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.studio {
+  align-self: center;
+  min-width: 0;
+  flex: 1;
+  padding: 24px 4vw;
+}
+.namebar {
+  margin-bottom: 14px;
+  color: var(--muted);
+}
+#name {
+  background: none;
+  color: #eeeef3;
+  font: 15px var(--mono);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 6px;
+  flex: 1;
+  width: 0;
+}
+#name:hover {
+  border-color: var(--border);
+}
+#dims,
+#position {
+  font: 13px var(--mono);
+  color: var(--muted);
+}
+#stage {
+  background:
+    radial-gradient(#38383a 0.7px, transparent 1px) 0 0/14px 14px,
+    #0c0c0e;
+  border: 1px solid #ffffff12;
+  border-radius: 16px;
+  overflow: hidden;
+  min-height: 240px;
+  display: grid;
+  place-items: center;
+}
+#screen {
+  width: 100%;
+}
+#screen svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 63vh;
+  stroke: none;
+  fill: initial;
+}
+#error {
+  padding: 30px;
+  color: #ff9cb2;
+  font-size: 16px;
+}
+.timeline {
+  gap: 18px;
+  padding: 20px 0 24px;
+  border-bottom: 1px solid var(--border);
+}
+#play {
+  padding: 9px;
+  border-radius: 50%;
+  border: 0;
+  color: #171719;
+  background: #eeeeef;
+}
+#position {
+  color: #dadadd;
+  width: 4ch;
+}
+#seek {
+  flex: 1;
+  border: 0;
+  appearance: none;
+  border-radius: 8px;
+  margin: 0;
+  height: 5px;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+  background: linear-gradient(90deg, var(--accent) var(--p), #3c3c40 var(--p));
+}
+#duration {
+  padding: 6px 9px;
+  font: 14px var(--mono);
+  background-color: #19191c;
+}
+.actions {
+  margin-top: 24px;
+}
+.actions button {
+  height: 43px;
+}
+#palette {
+  gap: 12px;
+}
+#palette button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  outline-offset: 3px;
+}
+#palette button[aria-pressed='true'] {
+  outline: 2px solid #f6f6f6;
+}
+.primary,
+.primary:not(:disabled):hover {
+  background: var(--accent);
+  color: #151719;
+  border-color: transparent;
+  font-weight: 650;
+}
+.primary:hover {
+  filter: brightness(1.1);
+}
+#notice {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 14px;
+  min-height: 20px;
+  text-align: right;
+}
+dialog {
+  background: #1c1c20;
+  color: #f2f2f3;
+  border: 1px solid #44444c;
+  border-radius: 16px;
+  padding: 24px;
+  width: min(95%, 530px);
+}
+dialog::backdrop {
+  background: #000a;
+}
+dialog form {
+  float: right;
+}
+h2 {
+  margin-top: 4px;
+}
+pre {
+  padding: 18px;
+  background: #111115;
+  color: var(--accent);
+  font: 14px/1.75 var(--mono);
+  overflow: auto;
+  border-radius: 10px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (min-width: 1600px) {
+  .studio {
+    padding: 36px 70px;
+  }
+  .input {
+    padding: 36px;
+  }
+}
+@media (max-width: 1100px) {
+  .studio {
+    padding: 20px 2.4vw;
+  }
+  .actions button {
+    padding: 8px 10px;
+  }
+  .actions {
+    gap: 7px;
+  }
+  #palette {
+    gap: 9px;
+  }
+  #palette button {
+    width: 24px;
+    height: 24px;
+  }
+  .input {
+    width: 340px;
+  }
+}
+@media (max-width: 865px) {
+  header {
+    height: 60px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand svg {
+    width: 27px;
+  }
+  main {
+    flex-direction: column-reverse;
+    min-height: 0;
+  }
+  .studio,
+  .input {
+    width: 100%;
+    padding: 22px 5vw;
+  }
+  .input {
+    border-top: 1px solid var(--border);
+    border-right: 0;
+  }
+  .studio {
+    padding-bottom: 6px;
+  }
+  #stage {
+    min-height: 120px;
+  }
+  .actions {
+    margin-top: 18px;
+  }
+  .actions button {
+    height: 38px;
+  }
+  .timeline {
+    padding: 15px 0;
+    gap: 12px;
+  }
+  #notice {
+    margin-top: 8px;
+  }
+  textarea {
+    min-height: 220px;
+  }
+}
+@media (max-width: 540px) {
+  .privacy,
+  .actions svg {
+    display: none;
+  }
+  .actions button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  #palette button {
+    width: 21px;
+    height: 21px;
+  }
+  #palette {
+    gap: 8px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  header button {
+    padding: 6px 10px;
+  }
+  #name {
+    font-size: 13px;
+  }
+  .actions {
+    gap: 5px;
+  }
+  #dims {
+    font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .actions {
+    flex-wrap: wrap;
+  }
+  #palette {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+      </symbol>
+      <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-1h7" /></symbol>
+      <symbol id="switch" viewBox="0 0 24 24">
+        <path d="M7 20V4m-4 4 4-4 4 4m6-4v16m4-4-4 4-4-4" />
+      </symbol>
+      <symbol id="code" viewBox="0 0 24 24">
+        <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
+      </symbol>
+      <symbol id="image" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <path d="m4 17 5-5 4 4 3-3 5 5" />
+        <circle cx="15" cy="9" r="1" />
+      </symbol>
+      <symbol id="film" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <path d="M7 5v14m10-14v14M3 10h4m-4 4h4m10-4h4m-4 4h4" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 34 32" aria-hidden="true">
+          <path fill="currentColor" d="M8 2h11L9 30H0zM25 2h9L24 30H13z" />
+          <path fill="#101113" d="M13 14h10l-2 4H11z" />
+        </svg>
+        Hunkflip
+      </div>
+      <div class="spacer"></div>
+      <span class="privacy">
+        <i></i>
+        <span data-zh="仅在本机处理">Local only</span>
+      </span>
+      <button id="cli">
+        <svg><use href="#terminal" /></svg>
+        CLI
+      </button>
+      <button id="lang">中文</button>
+    </header>
+    <main>
+      <section class="input">
+        <div class="tabs">
+          <button id="snips" aria-pressed="true" data-zh="代码片段">Snippets</button>
+          <button id="diff" aria-pressed="false">Git diff</button>
+        </div>
+        <div id="snippets">
+          <div class="edit">
+            <label for="before">
+              <b>−</b>
+              <span data-zh="修改前">Before</span>
+            </label>
+            <button class="small" id="swap">
+              <svg><use href="#switch" /></svg>
+              <span data-zh="互换">Swap</span>
+            </button>
+          </div>
+          <textarea id="before" spellcheck="false" wrap="off"></textarea>
+          <div class="edit">
+            <label for="after">
+              <b>+</b>
+              <span data-zh="修改后">After</span>
+            </label>
+            <button class="small" id="clear" data-zh="清空">Clear</button>
+          </div>
+          <textarea id="after" spellcheck="false" wrap="off"></textarea>
+        </div>
+        <div id="patch" hidden>
+          <div class="edit">
+            <label for="unified">Unified diff</label>
+            <button id="load" class="small" data-zh="打开补丁">Open patch</button>
+            <input type="file" id="file" hidden />
+          </div>
+          <textarea
+            id="unified"
+            spellcheck="false"
+            wrap="off"
+            placeholder="git diff -U3"
+          ></textarea>
+          <div class="edit">
+            <label for="hunks" data-zh="选择片段">Hunk</label>
+            <button id="split" class="small" data-zh="转到编辑器">Edit as snippets</button>
+          </div>
+          <select id="hunks"></select>
+        </div>
+        <div class="bottom-row">
+          <svg><use href="#code" /></svg>
+          <label for="sample" data-zh="加载示例">Try an example</label>
+          <select id="sample">
+            <option value="0">TypeScript</option>
+            <option value="1">Python</option>
+            <option value="2">CSS</option>
+            <option value="custom" disabled data-zh="自定义">Custom</option>
+          </select>
+        </div>
+      </section>
+      <section class="studio">
+        <div class="namebar">
+          <svg><use href="#code" /></svg>
+          <input id="name" aria-label="Filename" maxlength="120" spellcheck="false" />
+          <div id="dims"></div>
+        </div>
+        <div id="stage">
+          <div id="screen"></div>
+          <div id="error" role="alert" hidden></div>
+        </div>
+        <div class="timeline">
+          <button id="play" aria-label="Play or pause">
+            <svg viewBox="0 0 20 20">
+              <path
+                id="playIcon"
+                fill="currentColor"
+                stroke="none"
+                d="M4 3h4v14H4zM12 3h4v14h-4z"
+              />
+            </svg>
+          </button>
+          <output id="position"></output>
+          <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek" />
+          <select id="duration" aria-label="Loop duration">
+            <option value="3">3 s</option>
+            <option value="5" selected>5 s</option>
+            <option value="7">7 s</option>
+            <option value="10">10 s</option>
+          </select>
+        </div>
+        <div class="actions">
+          <div id="palette" role="group" aria-label="Theme"></div>
+          <div class="spacer"></div>
+          <button id="png">
+            <svg><use href="#image" /></svg>
+            PNG
+          </button>
+          <button id="svg">
+            <svg><use href="#code" /></svg>
+            SVG
+          </button>
+          <button id="gif" class="primary">
+            <svg><use href="#download" /></svg>
+            <span data-zh="导出 GIF">Export GIF</span>
+          </button>
+        </div>
+        <div id="notice" role="status"></div>
+      </section>
+    </main>
+    <dialog id="usage">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2>Hunkflip CLI</h2>
+      <p data-zh="在仓库根目录运行，需要 Node.js 20 或以上版本。">
+        Run from the repository root with Node.js 20+.
+      </p>
+      <pre>
+node cli.js --demo -o demo.svg
+node cli.js a.py b.py --theme cove -o edit.svg
+git diff | node cli.js --patch - --list
+node cli.js --staged --hunk 1 -o demo.svg</pre
+      >
+      <p data-zh="在 README 插入动图">Embed the animation in a README</p>
+      <pre>![Code change](demo.svg)</pre>
+    </dialog>
+    <script type="module">
+      // All geometry is in SVG user units. A frame and a looping SVG use the same plan.
+const themes = {
+  iris: ['#5141d5', '#ac9aff', '#f3b9ec', '#19182b', '#232238'],
+  cove: ['#045572', '#23bfae', '#bbfbe0', '#0d222b', '#15313a'],
+  ember: ['#b33853', '#fa8a64', '#ffe29d', '#251c21', '#382830'],
+  ink: ['#1a2031', '#414761', '#858ea6', '#101623', '#1c2230'],
+};
+
+const snippets = [
+  {
+    name: 'profile.ts',
+    before: `async function profile(id: string) {
+  const user = await getUser(id)
+  const posts = await getPosts(id)
+
+  return { user, posts }
+}`,
+    after: `async function profile(id: string) {
+  const [user, posts] = await Promise.all([
+    getUser(id),
+    getPosts(id),
+  ])
+
+  return { user, posts }
+}`,
+  },
+  {
+    name: 'scores.py',
+    before: `def winners(scores):
+    result = []
+    for name, score in scores.items():
+        if score >= 90:
+            result.append(name)
+    return result`,
+    after: `def winners(scores):
+    return [
+        name
+        for name, score in scores.items()
+        if score >= 90
+    ]`,
+  },
+  {
+    name: 'menu.css',
+    before: `.menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}`,
+    after: `.menu {
+  display: grid;
+  place-items: center;
+  gap: 1rem;
+}`,
+  },
+];
+
+function filename(s) {
+  // Git quotes non-ASCII bytes as octal escapes unless core.quotePath=false.
+  let name = s.split('\t')[0];
+  if (name.startsWith('"') && name.endsWith('"')) {
+    name = name
+      .slice(1, -1)
+      .replace(/(?:\\[0-7]{3})+|\\./g, (m) =>
+        m.length >= 4
+          ? new TextDecoder().decode(Uint8Array.from(m.match(/[0-7]{3}/g), (v) => parseInt(v, 8)))
+          : { '\\t': '\t', '\\n': '\n' }[m] || m[1],
+      );
+  }
+  return name.replace(/^[ab]\//, '');
+}
+
+// Hunk counts keep lines like "+++ counter" inside the code, not the header.
+function parsePatch(text) {
+  if (text.length > 4_000_000) throw Error('Patch too large. Select one file first.');
+  const result = [];
+  let old = '',
+    name = '',
+    part,
+    left = 0,
+    right = 0;
+  for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
+    if (line.startsWith('\\ No newline')) continue;
+    if (part) {
+      const sigil = line[0];
+      if (![' ', '+', '-'].includes(sigil)) throw Error('Incomplete hunk. Keep context spaces.');
+      if (sigil !== '+') {
+        part.before.push(line.slice(1));
+        left--;
+      }
+      if (sigil !== '-') {
+        part.after.push(line.slice(1));
+        right--;
+      }
+      if (left < 0 || right < 0) throw Error('Hunk line counts are inconsistent.');
+      if (!left && !right) {
+        result.push({ ...part, before: part.before.join('\n'), after: part.after.join('\n') });
+        part = null;
+      }
+      continue;
+    }
+    if (line.startsWith('diff --git ')) old = name = '';
+    if (line.startsWith('--- ')) old = filename(line.slice(4));
+    if (line.startsWith('+++ ')) name = filename(line.slice(4));
+    const m = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (m) {
+      left = Number(m[2] ?? '1');
+      right = Number(m[4] ?? '1');
+      if (left || right)
+        part = {
+          name: (name === '/dev/null' ? old : name) || 'snippet',
+          from: +m[1],
+          to: +m[3],
+          before: [],
+          after: [],
+        };
+    }
+  }
+  if (part) throw Error('Incomplete hunk. Copy all the lines after @@.');
+  if (!result.length) throw Error('No unified text hunks found. Try git diff -U3.');
+  return result;
+}
+
+function xml(value) {
+  return String(value)
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '\ufffd')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+const keywords = new Set(
+  (
+    'function async const var let return await if else try throw catch for ' +
+    'def in from import class as of switch case while new type interface public private static final ' +
+    'export default match fn pub select where order by group limit and or yield lambda pass struct ' +
+    'package func go defer break continue extends impl void int float string bool number'
+  ).split(' '),
+);
+const tokenRE =
+  /\/\/.*|#.*|-- .+|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[\p{L}_$][\p{L}\p{M}\p{N}_$]*|\d+\.?\d*|\s+|=>|===|==|!=|&&|\|\||./gu;
+const wide =
+  /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Extended_Pictographic}\uff01-\uff60\u3000-\u303f]/u;
+function color(word, rest) {
+  if (/^(\/\/|#|-- )/.test(word)) return '#9698b8';
+  if (/^["'`]/.test(word)) return '#bef39c';
+  if (keywords.has(word.toLowerCase())) return '#c6a2ff';
+  if (/^(true|false|null|None|\d)/.test(word)) return '#ffc186';
+  if (/^[\p{L}$_]/u.test(word)) return /^\s*\(/.test(rest) ? '#79dfef' : '#f4f4ff';
+  return '#afb3d4';
+}
+
+function scan(text) {
+  if (text.length > 10000) throw Error('Use a shorter snippet (10,000 characters or fewer).');
+  const lines = text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/\n$/, '').split('\n');
+  let width = 0;
+  const tokens = [];
+  lines.forEach((line, row) => {
+    let col = 0;
+    for (const match of line.matchAll(tokenRE)) {
+      const word = match[0];
+      const size = [...word].reduce(
+        (n, ch) => n + (wide.test(ch) ? 2 : /\p{M}/u.test(ch) ? 0 : 1),
+        0,
+      );
+      if (!/^\s/.test(word))
+        tokens.push({
+          word,
+          row,
+          col,
+          size,
+          fill: color(word, line.slice(match.index + word.length)),
+        });
+      col += size;
+    }
+    width = Math.max(width, col);
+  });
+  if (width > 110 || lines.length > 26 || tokens.length > 1400) {
+    throw Error('Choose a smaller hunk (max 110 columns, 26 rows, 1,400 tokens).');
+  }
+  return { width, tokens, lines: text === '' ? [] : lines };
+}
+
+// Align in order first. Pair remaining meaningful identifiers by nearest location
+// so a moved call can travel across other lines without moving random punctuation.
+function align(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? 1 + dp[i + 1][j + 1] : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const pairs = [];
+  for (let i = 0, j = 0; i < a.length && j < b.length; ) {
+    if (a[i] === b[j]) pairs.push([i++, j++]);
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else j++;
+  }
+  return pairs;
+}
+
+function plan({ before, after, name = 'snippet' }) {
+  if (!before.trim() && !after.trim()) throw Error('Add some code to preview.');
+  const a = scan(before),
+    b = scan(after);
+  const pairs = align(
+    a.tokens.map((t) => t.word),
+    b.tokens.map((t) => t.word),
+  );
+  const matches = new Map(pairs),
+    used = new Set(matches.values());
+  const tracks = [];
+  a.tokens.forEach((t, i) => {
+    let j = matches.get(i);
+    if (j == null && /[\p{L}\d_]/u.test(t.word)) {
+      let min = Infinity;
+      b.tokens.forEach((u, k) => {
+        const d = Math.abs(u.row - t.row) * 10 + Math.abs(u.col - t.col);
+        if (!used.has(k) && t.word === u.word && d < min) {
+          min = d;
+          j = k;
+        }
+      });
+    }
+    if (j != null) used.add(j);
+    tracks.push({ start: t, end: b.tokens[j] });
+  });
+  b.tokens.forEach((t, j) => {
+    if (!used.has(j)) tracks.push({ end: t });
+  });
+  const same = align(a.lines, b.lines).length;
+  const cols = Math.max(a.width, b.width, 41);
+  const rows = Math.max(a.lines.length, b.lines.length, 9);
+  const step = Math.min(23, 940 / cols);
+  const height = Math.ceil(258 + (rows + 0.2) * step * 1.84);
+  return {
+    tracks,
+    name,
+    step,
+    width: 1200,
+    height,
+    removed: a.lines.length - same,
+    added: b.lines.length - same,
+    oldRows: a.lines.length,
+    newRows: b.lines.length,
+  };
+}
+
+function phase(time) {
+  const x = Math.max(0, Math.min(1, Math.min((time - 0.21) / 0.21, (0.99 - time) / 0.21)));
+  return x * x * (3 - 2 * x);
+}
+const round = (x) => Number(x.toFixed(2));
+function render(p, { theme = 'iris', seconds = 5, time } = {}) {
+  if (!Object.hasOwn(themes, theme)) throw Error('Unknown theme.');
+  if (!(seconds >= 2 && seconds <= 12)) throw Error('Duration must be 2–12 seconds.');
+  const [a, b, c, bg, bar] = themes[theme];
+  const { height: h, width: w, step, name } = p;
+  const playing = time == null;
+  const k = playing ? 0 : phase(time);
+  const lower = h - 68;
+  const y = (r) => round(178 + (r + 1) * step * 1.84);
+  const x = (col) => round(151 + step * col);
+  const frames = [];
+  function tween(id, prop, v, u) {
+    frames.push(
+      `@keyframes ${id}{0%,21%,99%,100%{${prop}:${v}}42%,78%{${prop}:${u}}}.${id}{animation:${id} ${Number(seconds)}s cubic-bezier(.33,0,.67,1) infinite}`,
+    );
+  }
+  tween('exit', 'opacity', 1, 0);
+  tween('enter', 'opacity', 0, 1);
+  function fade(enter) {
+    return `class="${enter ? 'enter' : 'exit'}" opacity="${round(enter ? k : 1 - k)}"`;
+  }
+  const tokens = p.tracks
+    .map(({ start, end }, i) => {
+      const t = start || end;
+      const dx = end && start ? x(end.col) - x(start.col) : 0;
+      const dy = end && start ? y(end.row) - y(start.row) : 0;
+      let attr = '';
+      if (!start || !end) attr = fade(!start);
+      else if (dx || dy) {
+        if (playing) {
+          tween(
+            't' + i,
+            'transform',
+            'translate(0px,0px)',
+            `translate(${round(dx)}px,${round(dy)}px)`,
+          );
+          attr = `class="t${i}"`;
+        } else attr = `transform="translate(${round(dx * k)} ${round(dy * k)})"`;
+      }
+      const len = round(t.size * step);
+      const chip =
+        start && end
+          ? ''
+          : `<rect x="${x(t.col) - 1}" y="${round(y(t.row) - step * 1.19)}" width="${len + 2}" height="${round(step * 1.5)}" rx="4" fill="${end ? '#55e498' : '#ff718e'}" opacity=".14"/>`;
+      const text = (fill) =>
+        `<text x="${x(t.col)}" y="${y(t.row)}" fill="${fill}" textLength="${len}" lengthAdjust="spacingAndGlyphs">${xml(t.word)}</text>`;
+      const content =
+        start && end && start.fill !== end.fill
+          ? `<g ${fade(false)}>${text(start.fill)}</g><g ${fade(true)}>${text(end.fill)}</g>`
+          : text(t.fill);
+      return `<g ${attr}>${chip}${content}</g>`;
+    })
+    .join('');
+  let numbers = '';
+  for (let i = 0; i < Math.max(p.oldRows, p.newRows); i++) {
+    numbers += `<text x="125" y="${y(i)}" ${i < Math.min(p.oldRows, p.newRows) ? '' : fade(i >= p.oldRows)}>${i + 1}</text>`;
+  }
+  const short = Array.from(name);
+  const label = short.length > 27 ? '…' + short.slice(-26).join('') : name;
+  const badge = (after, color) =>
+    `<g ${fade(after)} fill="${color}"><circle cx="988" cy="113" r="6"/><text x="1007" y="120" font-size="21" font-weight="bold" letter-spacing="2">${after ? 'AFTER' : 'BEFORE'}</text></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img">
+<title>${xml(name)} · +${p.added} −${p.removed}</title>
+<defs>
+ <linearGradient id="sky" x2="1" y2="1"><stop stop-color="${a}"/><stop offset=".56" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>
+ <linearGradient id="glow" x1="1" x2=".1" y2=".8"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <clipPath id="panel"><rect x="64" y="68" width="1072" height="${h - 136}" rx="26"/></clipPath>
+</defs>
+${playing ? `<style>@media (prefers-reduced-motion:no-preference){${frames.join('')}}</style>` : ''}
+<rect width="1200" height="${h}" fill="url(#sky)"/>
+<g fill="url(#glow)"><path d="M80 0H700L0 460V80Z"/><path d="M765 0H1010L0 580V445Z"/><path d="M1200 75V375L590 ${h}H190Z"/></g>
+<path d="M550 ${h}L1200 188V320L840 ${h}Z" fill="#fff" opacity=".14"/>
+${[10, 20, 34].map((n) => `<rect x="${64 - n / 2}" y="${68 + n * 0.16}" width="${1072 + n}" height="${h - 136 + n * 0.6}" rx="${26 + n * 0.5}" fill="#160833" opacity=".065"/>`).join('')}
+<g clip-path="url(#panel)" font-family="Consolas,Menlo,monospace">
+<rect x="64" y="68" width="1072" height="${h - 136}" fill="${bg}"/>
+<path d="M64 68H1136V157H64Z" fill="${bar}"/>
+<path d="M64 156H1136" stroke="#fff" stroke-opacity=".1"/>
+<g fill="none" stroke="${b}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M118 102L106 113L118 124M136 102L148 113L136 124M131 98L123 128"/></g>
+<text x="174" y="122" font-size="28" fill="#f2f3ff" ${
+    Array.from(label).some((t) => wide.test(t))
+      ? 'textLength="' +
+        Math.min(
+          540,
+          Array.from(label).reduce((n, ch) => n + (wide.test(ch) ? 28 : 16), 0),
+        ) +
+        '" lengthAdjust="spacingAndGlyphs"'
+      : ''
+  }>${xml(label)}</text>
+<g font-size="24" text-anchor="end"><text x="840" y="121" fill="#8befb7">+${p.added}</text><text x="924" y="121" fill="#ff99ac">−${p.removed}</text></g>
+<path d="M955 96V129" stroke="#ffffff" opacity=".25"/>
+${badge(false, '#ff99ac')}${badge(true, '#8befb7')}
+<g font-size="${round(step * 1.8)}" xml:space="preserve"><g fill="#8586a2" text-anchor="end" font-size="${round(step * 1.25)}">${numbers}</g>${tokens}</g>
+<rect x="64" y="${lower - 4}" width="1072" height="4" fill="${b}" opacity=".38"/>
+</g></svg>`;
+}
+
+// An intentionally small GIF89a writer. No network, workers or platform codecs.
+// A shared palette makes unchanged pixels cheap to encode between frames.
+function makePalette(samples) {
+  const hist = new Map();
+  const key = (r, g, b) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+  for (const rgba of samples) {
+    for (let i = 0; i < rgba.length; i += 4) {
+      const id = key(rgba[i], rgba[i + 1], rgba[i + 2]);
+      const point = hist.get(id) || [0, 0, 0, 0];
+      for (let j = 0; j < 3; j++) point[j] += rgba[i + j];
+      point[3]++;
+      hist.set(id, point);
+    }
+  }
+  for (const point of hist.values()) {
+    for (let j = 0; j < 3; j++) point[j] /= point[3];
+  }
+  function box(points) {
+    const spans = [0, 1, 2].map((j) => {
+      const values = points.map((v) => v[j]);
+      return Math.max(...values) - Math.min(...values);
+    });
+    const span = Math.max(...spans),
+      channel = spans.indexOf(span);
+    const weight = points.reduce((a, p) => a + Math.sqrt(p[3]), 0);
+    return { channel, points, weight, score: span * Math.sqrt(weight) };
+  }
+  const boxes = [box([...hist.values()])];
+  while (boxes.length < 255) {
+    boxes.sort((a, b) => b.score - a.score);
+    if (!boxes[0].score) break;
+    const { channel: c, points, weight } = boxes.shift();
+    points.sort((a, b) => a[c] - b[c]);
+    let cut = 0,
+      sum = 0;
+    while (sum < weight / 2 && cut < points.length - 1) sum += Math.sqrt(points[cut++][3]);
+    boxes.push(box(points.slice(0, cut)), box(points.slice(cut)));
+  }
+  const rgb = boxes.map(({ points }) => {
+    const n = points.reduce((s, p) => s + p[3], 0);
+    return [0, 1, 2].map((j) => Math.round(points.reduce((s, p) => s + p[j] * p[3], 0) / n));
+  });
+  const table = new Uint8Array(768);
+  table.set(rgb.flat());
+  const lut = new Int16Array(32768).fill(-1);
+  function index(rgba) {
+    const out = new Uint8Array(rgba.length / 4);
+    for (let i = 0; i < out.length; i++) {
+      const id = key(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]);
+      if (lut[id] < 0) {
+        const [r, g, b] = hist.get(id) || [
+          (id >> 10) * 8 + 4,
+          ((id >> 5) & 31) * 8 + 4,
+          (id & 31) * 8 + 4,
+        ];
+        let best = Infinity;
+        for (let j = 0; j < rgb.length; j++) {
+          const col = rgb[j];
+          const d = (r - col[0]) ** 2 + (g - col[1]) ** 2 + (b - col[2]) ** 2;
+          if (d < best) {
+            best = d;
+            lut[id] = j;
+          }
+        }
+      }
+      out[i] = lut[id];
+    }
+    return out;
+  }
+  return { table, index };
+}
+
+function compress(pixels) {
+  const bytes = [];
+  let acc = 0,
+    bits = 0,
+    width = 9,
+    next = 258;
+  const dict = new Map();
+  function send(code) {
+    acc |= code << bits;
+    bits += width;
+    while (bits >= 8) {
+      bytes.push(acc & 255);
+      bits -= 8;
+      acc >>>= 8;
+    }
+    // The decoder learns the previous phrase after receiving this code.
+    if (next === 1 << width && width < 12) width++;
+  }
+  send(256);
+  let cur = pixels[0];
+  for (let i = 1; i < pixels.length; i++) {
+    const key = (cur << 8) | pixels[i];
+    if (dict.has(key)) {
+      cur = dict.get(key);
+      continue;
+    }
+    send(cur);
+    if (next < 4096) dict.set(key, next++);
+    else {
+      send(256);
+      dict.clear();
+      width = 9;
+      next = 258;
+    }
+    cur = pixels[i];
+  }
+  send(cur);
+  send(257);
+  if (bits) bytes.push(acc & 255);
+  return bytes;
+}
+
+function encodeGif(width, height, frames) {
+  if (!frames.length || frames.some((f) => f.rgba.length !== width * height * 4))
+    throw Error('Invalid GIF frames.');
+  const palette = makePalette([frames[0].rgba, frames[Math.floor(frames.length / 2)].rgba]);
+  const bytes = [];
+  const word = (n) => bytes.push(n & 255, n >> 8);
+  const ascii = (str) => bytes.push(...new TextEncoder().encode(str));
+  ascii('GIF89a');
+  word(width);
+  word(height);
+  bytes.push(247, 0, 0, ...palette.table, 33, 255, 11);
+  ascii('NETSCAPE2.0');
+  bytes.push(3, 1, 0, 0, 0);
+  let prev;
+  for (const { rgba, delay } of frames) {
+    const data = palette.index(rgba);
+    let l = width,
+      r = -1,
+      t = height,
+      b = -1;
+    if (prev) {
+      for (let i = 0; i < data.length; i++) {
+        if (data[i] === prev[i]) continue;
+        const x = i % width,
+          y = Math.floor(i / width);
+        l = Math.min(l, x);
+        r = Math.max(r, x);
+        t = Math.min(t, y);
+        b = Math.max(b, y);
+      }
+      if (r < 0) l = r = t = b = 0;
+    } else {
+      l = t = 0;
+      r = width - 1;
+      b = height - 1;
+    }
+    const pixels = new Uint8Array((r - l + 1) * (b - t + 1));
+    let n = 0;
+    for (let y = t; y <= b; y++)
+      for (let x = l; x <= r; x++) {
+        const pos = y * width + x;
+        pixels[n++] = prev && data[pos] === prev[pos] ? 255 : data[pos];
+      }
+    prev = data;
+    bytes.push(33, 249, 4, 5);
+    word(delay);
+    bytes.push(255, 0, 44);
+    word(l);
+    word(t);
+    word(r - l + 1);
+    word(b - t + 1);
+    bytes.push(0, 8);
+    const codes = compress(pixels);
+    for (let i = 0; i < codes.length; i += 255) {
+      const part = codes.slice(i, i + 255);
+      bytes.push(part.length, ...part);
+    }
+    bytes.push(0);
+  }
+  return new Uint8Array([...bytes, 59]);
+}
+
+async function animateGif(seconds, capture, progress) {
+  const frames = [];
+  const steps = Math.round(Math.min(18, seconds * 3));
+  let w, h;
+  for (let i = 0; i <= steps; i++) {
+    const ctx = await capture(0.21 + (0.21 * i) / steps);
+    w = ctx.canvas.width;
+    h = ctx.canvas.height;
+    frames.push({
+      rgba: ctx.getImageData(0, 0, w, h).data,
+      delay: Math.round((21 * seconds) / steps),
+    });
+    progress(Math.round((90 * (i + 1)) / (steps + 1)));
+  }
+  frames.at(-1).delay = Math.round(36 * seconds);
+  frames[0].delay =
+    Math.round(seconds * 100) - frames.at(-1).delay - (steps - 1) * 2 * frames[1].delay;
+  return encodeGif(w, h, frames.concat(frames.slice(1, -1).reverse()));
+}
+
+const $ = (id) => document.getElementById(id);
+let theme = 'iris',
+  patchMode = false,
+  hunks = [],
+  current,
+  busy = false;
+let zh = false,
+  time = 0,
+  last = 0,
+  anims = [],
+  snippetName = snippets[0].name;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let running = !reduced;
+const say = (en, cn) => (zh ? cn : en);
+const length = () => +$('duration').value;
+const info = (text) => {
+  $('notice').textContent = text;
+};
+const trio = ['png', 'gif', 'svg'];
+
+function translate() {
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-zh]').forEach((el) => {
+    el.dataset.en ??= el.textContent;
+    el.textContent = say(el.dataset.en, el.dataset.zh);
+  });
+  $('lang').textContent = say('中文', 'EN');
+  info('');
+}
+$('lang').onclick = () => {
+  zh = !zh;
+  translate();
+  if (!current) {
+    if (patchMode) patchInput();
+    else preview();
+  }
+};
+$('cli').onclick = () => $('usage').showModal();
+function controls() {
+  trio.forEach((id) => ($(id).disabled = busy || !current));
+  $('seek').disabled = $('play').disabled = !current;
+  $('playIcon').setAttribute('d', running ? 'M4 3h4v14H4zM12 3h4v14h-4z' : 'M5 2v16l13-8z');
+}
+function showFrame() {
+  $('seek').value = time * 1000;
+  $('seek').style.setProperty('--p', time * 100 + '%');
+  $('position').textContent = (time * length()).toFixed(1) + 's';
+  if (anims.length)
+    anims.forEach((a) => {
+      a.currentTime = time * length() * 1000;
+    });
+  else if (current) $('screen').innerHTML = render(current, { theme, time });
+}
+function tick(stamp) {
+  if (running && current && !document.hidden) {
+    time = (time + Math.min(80, stamp - last) / (1000 * length())) % 1;
+    showFrame();
+  }
+  last = stamp;
+  requestAnimationFrame(tick);
+}
+function preview() {
+  anims = [];
+  if (!busy) info('');
+  try {
+    const item = patchMode
+      ? hunks[+$('hunks').value]
+      : { before: $('before').value, after: $('after').value };
+    if (!item)
+      throw Error(say('Paste a unified diff with @@ headers.', '请粘贴包含 @@ 行的统一差异补丁。'));
+    current = plan({ ...item, name: $('name').value || 'snippet' });
+    $('dims').textContent = current.width + ' × ' + current.height;
+    $('screen').hidden = false;
+    $('screen').innerHTML = render(current, { theme, seconds: length() });
+    anims = $('screen').getAnimations({ subtree: true });
+    for (const a of anims) a.pause();
+    $('error').hidden = true;
+    showFrame();
+  } catch (e) {
+    fail(e);
+  }
+  controls();
+}
+const translations = {
+  'Patch too large. Select one file first.': '补丁太大，请先选取一个文件。',
+  'Incomplete hunk. Keep context spaces.': '片段不完整，请保留上下文行首的空格。',
+  'Hunk line counts are inconsistent.': '片段行数与标记不一致。',
+  'Incomplete hunk. Copy all the lines after @@.': '片段不完整，请复制 @@ 后的所有行。',
+  'No unified text hunks found. Try git diff -U3.': '没有识别出补丁，请尝试 git diff -U3。',
+  'Use a shorter snippet (10,000 characters or fewer).': '请使用不超过一万个字符的代码片段。',
+  'Choose a smaller hunk (max 110 columns, 26 rows, 1,400 tokens).':
+    '片段太长，最多支持 110 列、26 行和 1,400 个词元。',
+  'Add some code to preview.': '在编辑器里输入代码即可预览。',
+};
+function fail(e) {
+  current = null;
+  $('screen').hidden = true;
+  $('screen').replaceChildren();
+  $('dims').textContent = '';
+  $('error').textContent = zh ? translations[e.message] || e.message : e.message;
+  $('error').hidden = false;
+  controls();
+}
+function useHunk() {
+  $('name').value = hunks[+$('hunks').value]?.name || '';
+  preview();
+}
+function patchInput() {
+  $('hunks').replaceChildren();
+  hunks = [];
+  try {
+    hunks = parsePatch($('unified').value);
+    hunks.forEach((h, i) => $('hunks').add(new Option(i + 1 + '  ·  ' + h.name + '  +' + h.to, i)));
+    useHunk();
+  } catch (e) {
+    fail(e);
+  }
+  $('split').disabled = !hunks.length;
+}
+function mode(diff) {
+  if (!patchMode && diff) snippetName = $('name').value;
+  if (patchMode && !diff) $('name').value = snippetName;
+  patchMode = diff;
+  $('snippets').hidden = diff;
+  $('patch').hidden = !diff;
+  $('snips').setAttribute('aria-pressed', !diff);
+  $('diff').setAttribute('aria-pressed', diff);
+  if (diff) patchInput();
+  else preview();
+}
+function fill(item) {
+  snippetName = item.name;
+  const index = snippets.indexOf(item);
+  $('sample').value = index === -1 ? 'custom' : String(index);
+  for (const k of ['before', 'after', 'name']) $(k).value = item[k];
+  mode(false);
+}
+$('snips').onclick = () => mode(false);
+$('diff').onclick = () => mode(true);
+$('unified').oninput = patchInput;
+$('load').onclick = () => $('file').click();
+$('file').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  if (file.size > 4_000_000)
+    return info(say('Pick a file below 4 MB.', '请选择小于 4 MB 的补丁。'));
+  $('unified').value = await file.text();
+  patchInput();
+};
+$('split').onclick = () => fill(hunks[+$('hunks').value]);
+$('hunks').onchange = useHunk;
+$('sample').onchange = (e) => {
+  fill(snippets[+e.target.value]);
+};
+$('swap').onclick = () => {
+  const a = $('before'),
+    b = $('after');
+  [a.value, b.value] = [b.value, a.value];
+  $('sample').value = 'custom';
+  preview();
+};
+$('clear').onclick = () => {
+  fill({ before: '', after: '', name: '' });
+  $('before').focus();
+};
+for (const k of ['name', 'before', 'after', 'duration'])
+  $(k).oninput = () => {
+    if (!patchMode && k !== 'duration') $('sample').value = 'custom';
+    preview();
+  };
+$('play').onclick = () => {
+  running = !running;
+  controls();
+};
+$('seek').oninput = (e) => {
+  running = false;
+  time = e.target.value / 1000;
+  controls();
+  showFrame();
+};
+for (const [id, colors] of Object.entries(themes)) {
+  const button = document.createElement('button');
+  button.style.background = 'linear-gradient(135deg,' + colors.slice(0, 3).join(',') + ')';
+  button.title = id;
+  button.setAttribute('aria-label', id);
+  button.setAttribute('aria-pressed', id === theme);
+  button.onclick = () => {
+    theme = id;
+    for (const b of $('palette').children) b.setAttribute('aria-pressed', b === button);
+    preview();
+  };
+  $('palette').append(button);
+}
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function raster(svg, width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const image = new Image();
+  image.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    await image.decode();
+    ctx.drawImage(image, 0, 0, width, height);
+  } finally {
+    URL.revokeObjectURL(image.src);
+  }
+  return ctx;
+}
+
+async function save(kind) {
+  const p = current,
+    settings = { theme, seconds: length() };
+  const frame = (time) => render(p, { ...settings, time });
+  busy = true;
+  controls();
+  try {
+    const name =
+      (p.name
+        .split(/[\\/]/)
+        .at(-1)
+        .replace(/[^\p{L}\d._-]/gu, '_') || 'change') +
+      '.' +
+      kind;
+    let blob;
+    if (kind === 'svg') blob = new Blob([render(p, settings)], { type: 'image/svg+xml' });
+    else if (kind === 'png') {
+      const ctx = await raster(frame(time), p.width, p.height);
+      blob = await new Promise((resolve) => ctx.canvas.toBlob(resolve));
+    } else {
+      const data = await animateGif(
+        settings.seconds,
+        (t) => raster(frame(t), 900, Math.round(p.height * 0.75)),
+        (pct) => info(say('Encoding locally… ', '本地编码中… ') + pct + '%'),
+      );
+      blob = new Blob([data], { type: 'image/gif' });
+    }
+    download(blob, name);
+    info(name + '  ·  ' + (blob.size / 1024).toFixed(1) + ' KB');
+  } catch (e) {
+    info(say('Export failed. ', '导出失败。') + e.message);
+  } finally {
+    busy = false;
+    controls();
+  }
+}
+for (const kind of trio) $(kind).onclick = () => save(kind);
+$('unified').value =
+  '--- a/hello.py\n+++ b/hello.py\n@@ -1,2 +1,2 @@\n def hello(name):\n-    print(name)\n+    print(f"Hello, {name}!")';
+fill(snippets[0]);
+if (new URLSearchParams(location.search).get('lang') === 'zh') $('lang').click();
+requestAnimationFrame(tick);
+
+    </script>
+  </body>
+</html>

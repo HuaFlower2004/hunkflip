@@ -1,0 +1,43 @@
+{
+  "name": "hunkflip",
+  "version": "0.1.0",
+  "description": "Turn a Git hunk or two snippets into an animated SVG. Offline GIF and PNG studio included.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HuaFlower2004/hunkflip.git"
+  },
+  "homepage": "https://huaflower2004.github.io/hunkflip/",
+  "bugs": "https://github.com/HuaFlower2004/hunkflip/issues",
+  "type": "module",
+  "keywords": [
+    "git",
+    "diff",
+    "svg",
+    "animation",
+    "readme",
+    "gif"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "hunkflip": "./cli.js"
+  },
+  "exports": "./src/core.js",
+  "files": [
+    "cli.js",
+    "src",
+    "docs",
+    "examples",
+    "scripts",
+    "test",
+    "CONTRIBUTING.md",
+    "README.zh-CN.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test",
+    "demo": "node cli.js --demo -o demo.svg"
+  }
+}

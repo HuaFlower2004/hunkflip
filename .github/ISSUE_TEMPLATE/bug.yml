@@ -1,0 +1,23 @@
+name: Bug report
+description: Describe a reproducible problem with Hunkflip
+body:
+  - type: markdown
+    attributes:
+      value: Use invented examples. Remove credentials, private data and identifying paths.
+  - type: textarea
+    id: input
+    attributes:
+      label: Minimal example
+      description: A three-line unified patch or two short, made-up snippets. Include your browser and export format.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Steps, expected result and actual result
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, version and browser or Node.js version
